@@ -1,0 +1,70 @@
+// Trạng thái toàn hệ thống + cơ chế thông báo cho giao diện vẽ lại.
+// Logic (src/logic) thay đổi state rồi gọi notify(); components chỉ đọc state.
+import { SLOT_IDS, DEVICES, T } from './config.js';
+import { now, rnd } from './utils/format.js';
+
+const occupiedAtStart = new Set(['A1', 'A2', 'A4', 'B1', 'B3', 'B5', 'C1', 'C2', 'C5', 'D2', 'D3', 'D4']);
+
+export const state = {
+  slots: {},   // { A1: { id, row, col, occupied, pending, since, field } }
+  lights: {},  // { A1: { id, on, mode: 'auto' | 'manual', holdUntil, lastSeen, distance } }
+  movers: [],  // xe / người đang đi trên lối đi (chỉ dùng cho mô phỏng)
+  env: { temp: [], hum: [], gas: [] }, // mỗi phần tử { t, v }
+  fan: { on: false, mode: 'auto', startedAt: null, peakGas: null, todayMs: 23 * 60e3 },
+  fire: { alarm: false, cause: null, since: null, sirenEnabled: true, buttonPressed: false, suppressed: false },
+  log: [],     // { t, cat, kind, icon, msg }
+  devices: Object.fromEntries(DEVICES.map(d => [d.id, { online: true, lastSeen: now(), changedAt: now(), rssi: -60 }])),
+};
+
+// Trạng thái riêng của giao diện (không gửi xuống thiết bị)
+export const ui = { selectedSlot: 'A1', selectedLight: 'A1', logFilter: 'all' };
+
+SLOT_IDS.forEach(id => {
+  const occupied = occupiedAtStart.has(id);
+  state.slots[id] = {
+    id, row: id[0], col: +id.slice(1), occupied, pending: false,
+    since: now() - rnd(3, 180) * 60e3, field: occupied ? T.fieldCar : T.fieldEmpty,
+  };
+  state.lights[id] = { id, on: false, mode: 'auto', holdUntil: 0, lastSeen: null, distance: 300 };
+});
+
+/* ---------- Đăng ký nhận thay đổi ---------- */
+const subscribers = new Set();
+let queued = false;
+
+export function subscribe(fn) {
+  subscribers.add(fn);
+  return () => subscribers.delete(fn);
+}
+
+// Gom nhiều thay đổi trong cùng một khung hình thành một lần vẽ
+export function notify() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    subscribers.forEach(fn => fn(state));
+  });
+}
+
+/* ---------- Selectors ---------- */
+export const latest = key => state.env[key][state.env[key].length - 1]?.v;
+export const isFree = id => !state.slots[id].occupied && !state.slots[id].pending;
+export const freeCount = () => SLOT_IDS.filter(isFree).length;
+export const occupiedCount = () => SLOT_IDS.filter(id => state.slots[id].occupied).length;
+export const lightsOnCount = () => SLOT_IDS.filter(id => state.lights[id].on).length;
+export const manualLightCount = () => SLOT_IDS.filter(id => state.lights[id].mode === 'manual').length;
+
+// Thiết bị
+export const deviceOfRow = row => DEVICES.find(d => d.rows?.includes(row))?.id;
+export const isSlotOnline = id => state.devices[deviceOfRow(id[0])].online;
+export const isEnvOnline = () => state.devices.main.online;
+export const offlineDevices = () => DEVICES.filter(d => !state.devices[d.id].online);
+export const envUpdatedAt = () => state.env.temp[state.env.temp.length - 1]?.t;
+
+// Trả về lý do nếu chỉ số đang vượt ngưỡng báo cháy, ngược lại null
+export function fireCondition(temp = latest('temp'), gas = latest('gas')) {
+  if (gas >= T.gasFire) return `Nồng độ gas ${gas} ppm vượt ngưỡng`;
+  if (temp >= T.tempFire) return `Nhiệt độ ${temp}°C vượt ngưỡng`;
+  return null;
+}

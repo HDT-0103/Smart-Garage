@@ -1,0 +1,20 @@
+.tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none;margin:4px 0 16px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:999px;color:var(--text-2);font-weight:500;white-space:nowrap;transition:background .2s,color .2s}
+.tab:hover{color:var(--text);background:var(--surface-2)}
+.tab[aria-selected="true"]{background:var(--text);color:var(--bg)}
+.tab i{font-size:17px}
+.tab .cnt{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--text-2)}
+.tab[aria-selected="true"] .cnt{background:color-mix(in srgb,var(--bg) 18%,transparent);color:var(--bg)}
+.tab .cnt.crit{background:var(--crit);color:#fcfcfd}
+.tab .cnt.warn{background:var(--warn-soft);color:var(--warn)}
+
+/* Điện thoại: 5 tab chia đều, icon trên chữ dưới, không cần cuộn ngang.
+   Nhãn đếm ẩn đi, riêng cảnh báo nghiêm trọng thu thành chấm đỏ. */
+@media (max-width:767px){
+  .tabs{border-radius:16px;gap:2px}
+  .tab{position:relative;flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;height:54px;padding:0 2px;border-radius:12px;font-size:11px}
+  .tab i{font-size:20px}
+  .tab .cnt{display:none}
+  .tab .cnt.crit:not([hidden]){display:block;position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;padding:0;border-radius:999px;font-size:0;border:2px solid var(--surface)}
+}

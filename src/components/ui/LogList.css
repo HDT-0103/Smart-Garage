@@ -1,0 +1,13 @@
+.log{list-style:none;padding:0;margin:-4px -8px 0}
+.log.scroll{max-height:560px;overflow:auto;scrollbar-width:thin}
+.log li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;padding:9px 8px;border-radius:10px}
+.log li:hover{background:var(--surface-2)}
+.log .li-ico{width:28px;height:28px;border-radius:999px;display:grid;place-items:center;font-size:14px;background:var(--surface-2);color:var(--text-2)}
+.log .li-ico.crit{background:var(--crit-soft);color:var(--crit)}
+.log .li-ico.warn{background:var(--warn-soft);color:var(--warn)}
+.log .li-ico.good{background:var(--good-soft);color:var(--good)}
+.log .li-ico.on{background:var(--accent-soft);color:var(--accent)}
+.log .t{font-size:12px;color:var(--muted);padding-top:4px}
+.log .msg{padding-top:3px;font-size:13px}
+.log li.empty-log{display:block;color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
+.log li.empty-log:hover{background:none}

@@ -1,0 +1,28 @@
+// Theo dõi kết nối của các ESP32 bằng nhịp tín hiệu (heartbeat).
+// Thiết bị nào quá T.staleMs không gửi gì thì coi là mất kết nối.
+import { state, notify } from '../store.js';
+import { DEVICES, T } from '../config.js';
+import { now, fmtTime } from '../utils/format.js';
+import { addLog } from './log.js';
+
+// Gọi mỗi khi nhận được bất kỳ dữ liệu nào từ thiết bị
+export function deviceSeen(id, rssi) {
+  const d = state.devices[id];
+  d.lastSeen = now();
+  if (rssi != null) d.rssi = rssi;
+}
+
+// Gọi định kỳ để phát hiện thiết bị mất / có lại kết nối
+export function checkDevices() {
+  const t = now();
+  DEVICES.forEach(({ id, name }) => {
+    const d = state.devices[id];
+    const online = t - d.lastSeen < T.staleMs;
+    if (online === d.online) return;
+    d.online = online;
+    d.changedAt = t;
+    if (online) addLog('device', 'good', 'wifi-high', `${name} đã kết nối lại`);
+    else addLog('device', 'crit', 'wifi-slash', `${name} mất kết nối, lần cuối nhận dữ liệu lúc ${fmtTime(d.lastSeen)}`);
+  });
+  notify();
+}

@@ -1,0 +1,71 @@
+import './Header.css';
+import { html, $, setHTML } from '../utils/dom.js';
+import { fmtTime, fmtDate } from '../utils/format.js';
+import { DEVICES } from '../config.js';
+import { offlineDevices, notify } from '../store.js';
+import { prefs, saveSettings } from '../settings.js';
+
+const THEME_KEY = 'garage-theme';
+
+export function createHeader({ navigate }) {
+  const el = html(`
+    <header class="top">
+      <div class="brand">
+        <div class="mark"><i class="ph-bold ph-garage"></i></div>
+        <div><h1>Hầm xe thông minh</h1><p>Tầng hầm B1 · 20 chỗ đỗ</p></div>
+      </div>
+      <span class="chip" title="Đang chạy dữ liệu giả lập, chưa nối phần cứng"><i class="ph ph-flask"></i> Dữ liệu mô phỏng</span>
+      <button class="chip dev" title="Xem trạng thái thiết bị"></button>
+      <span class="clock num"></span>
+      <button class="icon-btn sound"></button>
+      <button class="icon-btn settings" aria-label="Cài đặt" title="Cài đặt"><i class="ph ph-gear-six"></i></button>
+      <button class="icon-btn theme" aria-label="Đổi giao diện sáng/tối"><i class="ph ph-moon"></i></button>
+    </header>`);
+
+  // Đồng hồ
+  const clock = $('.clock', el);
+  const tick = () => { clock.textContent = `${fmtTime(Date.now())} · ${fmtDate(Date.now())}`; };
+  tick();
+  setInterval(tick, 1000);
+
+  // Trạng thái thiết bị
+  const dev = $('.dev', el);
+  dev.addEventListener('click', () => navigate('devices'));
+
+  const settings = $('.settings', el);
+  settings.addEventListener('click', () => navigate('settings'));
+
+  // Còi trên trình duyệt khi báo cháy
+  const sound = $('.sound', el);
+  sound.addEventListener('click', () => { saveSettings({ sound: !prefs.sound }); notify(); });
+
+  // Sáng / tối: mặc định theo hệ điều hành, nút bấm ghi đè và được nhớ lại
+  const root = document.documentElement;
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : sysDark.matches);
+  const icon = $('.theme i', el);
+  const syncIcon = () => { icon.className = isDark() ? 'ph ph-sun' : 'ph ph-moon'; };
+  $('.theme', el).addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, root.dataset.theme); } catch {}
+    syncIcon();
+  });
+  sysDark.addEventListener('change', syncIcon);
+  syncIcon();
+
+  // active: id tab đang mở, để tô sáng nút tương ứng trên header
+  function update(state, active) {
+    dev.classList.toggle('active', active === 'devices');
+    settings.classList.toggle('active', active === 'settings');
+    const off = offlineDevices().length;
+    dev.classList.toggle('bad', off > 0);
+    setHTML(dev, off
+      ? `<i class="ph-bold ph-wifi-slash"></i>${off} thiết bị mất kết nối`
+      : `<i class="ph-bold ph-wifi-high"></i>${DEVICES.length}/${DEVICES.length} thiết bị online`);
+    setHTML(sound, `<i class="ph ph-${prefs.sound ? 'speaker-high' : 'speaker-slash'}"></i>`);
+    sound.setAttribute('aria-label', prefs.sound ? 'Tắt âm thanh báo cháy trên trình duyệt' : 'Bật âm thanh báo cháy trên trình duyệt');
+    sound.title = prefs.sound ? 'Âm thanh báo cháy: bật' : 'Âm thanh báo cháy: tắt';
+  }
+
+  return { el, update };
+}

@@ -1,0 +1,8 @@
+.banner{display:none;align-items:center;gap:14px;margin-bottom:16px;padding:14px 18px;border-radius:16px;background:var(--crit-soft);color:var(--crit);border:1px solid color-mix(in srgb,var(--crit) 30%,transparent)}
+.banner.show{display:flex;flex-wrap:wrap}
+.banner.warn{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.banner .ico{font-size:22px}
+.banner b{font-weight:600}
+.banner span{color:var(--text-2)}
+.banner > div:nth-child(2){flex:1;min-width:200px}
+.banner .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}

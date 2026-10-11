@@ -1,0 +1,2 @@
+.sim{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;padding:12px 14px;border-radius:16px;border:1px dashed var(--line);color:var(--text-2);font-size:12.5px}
+.sim strong{font-weight:600;color:var(--text);margin-right:4px}

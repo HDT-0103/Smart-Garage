@@ -1,0 +1,17 @@
+.fire-state{display:flex;align-items:center;gap:16px;padding:18px;border-radius:12px;background:var(--good-soft);margin-bottom:16px;flex-wrap:wrap}
+.fire-state .ico{width:56px;height:56px;border-radius:999px;display:grid;place-items:center;font-size:28px;background:var(--surface);color:var(--good);flex:none}
+.fire-state .txt{flex:1;min-width:180px}
+.fire-state b{display:block;font-size:18px}
+.fire-state span{font-size:13px;color:var(--text-2)}
+.fire-state.alarm{background:var(--crit-soft)}
+.fire-state.alarm .ico{background:var(--crit);color:#fcfcfd}
+.fire-state.muted{background:var(--warn-soft)}
+.fire-state.muted .ico{color:var(--warn)}
+.beacon.on{color:var(--crit)}
+@media (prefers-reduced-motion: no-preference){
+  .fire-state.alarm:not(.lost) .ico{animation:pulse 1s ease-in-out infinite}
+  .beacon.on{animation:blink .6s steps(2,end) infinite}
+}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@keyframes blink{50%{opacity:.25}}
+

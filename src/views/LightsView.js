@@ -1,0 +1,91 @@
+import { html, $, setText, setHTML } from '../utils/dom.js';
+import { state as store, ui, notify, lightsOnCount, manualLightCount, isSlotOnline } from '../store.js';
+import { SLOT_IDS } from '../config.js';
+import { now, fmtTime } from '../utils/format.js';
+import { bindSegment } from '../components/ui/controls.js';
+import { createLotMap } from '../components/ui/LotMap.js';
+import { setLight, setLightMode, setAllLights } from '../logic/lights.js';
+
+export function createLightsView() {
+  const el = html(`
+    <section class="view">
+      <div class="grid">
+        <section class="panel s8">
+          <div class="ph-head">
+            <div class="ph-ico"><i class="ph ph-lightbulb"></i></div>
+            <div><h2>Hệ thống đèn</h2><div class="sub">Mỗi ô một đèn kèm cảm biến siêu âm</div></div>
+            <div class="right">
+              <button class="btn sm" data-all="auto"><i class="ph ph-magic-wand"></i>Tất cả tự động</button>
+              <button class="btn sm" data-all="on"><i class="ph ph-lightbulb"></i>Bật hết</button>
+              <button class="btn sm" data-all="off"><i class="ph ph-lightbulb-filament"></i>Tắt hết</button>
+            </div>
+          </div>
+          <div class="map-host"></div>
+          <div class="legend">
+            <span><i class="sw lon"></i>Đang sáng</span>
+            <span><i class="sw loff"></i>Tắt</span>
+            <span><i class="ph-bold ph-person-simple-walk" style="color:var(--accent)"></i>Đang có chuyển động</span>
+            <span><b style="color:var(--accent);font-size:11px">TC</b>Chỉnh tay</span>
+            <span><i class="ph-bold ph-wifi-slash" style="color:var(--crit)"></i>Mất tín hiệu</span>
+          </div>
+        </section>
+        <section class="panel s4">
+          <div class="ph-head"><div class="ph-ico"><i class="ph ph-info"></i></div><div><h2>Chi tiết đèn</h2><div class="sub">Chọn đèn trên sơ đồ</div></div></div>
+          <div class="big-id">
+            <div class="bx" data-k="box"><i class="ph-fill ph-lightbulb"></i></div>
+            <div><div class="t" data-k="title"></div><div class="d" data-k="why"></div></div>
+          </div>
+          <div class="ctl-row">
+            <div><div class="lbl">Chế độ</div><div class="hint" data-k="modeHint"></div></div>
+            <div class="end"><div class="seg" data-k="mode" role="group" aria-label="Chế độ đèn">
+              <button data-value="auto">Tự động</button><button data-value="manual">Chỉnh tay</button>
+            </div></div>
+          </div>
+          <div class="ctl-row">
+            <div><div class="lbl">Bật / tắt</div><div class="hint">Bấm sẽ chuyển đèn này sang chỉnh tay</div></div>
+            <div class="end"><button class="switch" role="switch" data-k="switch" aria-label="Bật tắt đèn"></button></div>
+          </div>
+          <div class="facts">
+            <div class="fact"><div class="k">Khoảng cách siêu âm</div><div class="v num" data-k="dist"></div></div>
+            <div class="fact"><div class="k">Phát hiện gần nhất</div><div class="v num" data-k="seen"></div></div>
+            <div class="fact"><div class="k">Đèn đang sáng</div><div class="v num" data-k="onCount"></div></div>
+            <div class="fact"><div class="k">Đèn chỉnh tay</div><div class="v num" data-k="manCount"></div></div>
+          </div>
+        </section>
+      </div>
+    </section>`);
+
+  const k = name => $(`[data-k="${name}"]`, el);
+  const map = createLotMap({ kind: 'lamp', onSelect: id => { ui.selectedLight = id; notify(); } });
+  $('.map-host', el).append(map.el);
+
+  const setMode = bindSegment(k('mode'), mode => setLightMode(ui.selectedLight, mode));
+  k('switch').addEventListener('click', () => setLight(ui.selectedLight, !store.lights[ui.selectedLight].on));
+  el.querySelectorAll('[data-all]').forEach(b => b.addEventListener('click', () => {
+    const a = b.dataset.all;
+    a === 'auto' ? setAllLights('auto') : setAllLights('manual', a === 'on');
+  }));
+
+  function update(state) {
+    map.update(state, ui.selectedLight);
+    const L = state.lights[ui.selectedLight];
+    k('box').className = 'bx ' + (L.on ? 'lon' : 'loff');
+    setText(k('title'), `Đèn ${L.id} · ${L.on ? 'đang sáng' : 'tắt'}`);
+    const online = isSlotOnline(L.id);
+    setText(k('why'), !online ? 'Mất kết nối với thiết bị, đang hiện trạng thái cuối cùng'
+      : L.mode === 'manual' ? 'Đang giữ theo lệnh chỉnh tay'
+      : L.on ? `Tự tắt sau ${Math.max(0, Math.ceil((L.holdUntil - now()) / 1000))} giây nếu không còn chuyển động`
+      : 'Không có chuyển động gần đèn');
+    setMode(L.mode);
+    setText(k('modeHint'), L.mode === 'auto' ? 'Sáng khi có người/xe trong 1,5 m' : 'Không tự bật/tắt');
+    k('switch').setAttribute('aria-checked', L.on);
+    k('switch').disabled = !online;
+    k('mode').querySelectorAll('button').forEach(b => { b.disabled = !online; });
+    setHTML(k('dist'), `${L.distance}<small>cm</small>`);
+    setText(k('seen'), L.lastSeen ? fmtTime(L.lastSeen) : 'Chưa có');
+    setText(k('onCount'), `${lightsOnCount()} / ${SLOT_IDS.length}`);
+    setText(k('manCount'), manualLightCount());
+  }
+
+  return { el, update };
+}
