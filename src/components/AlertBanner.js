@@ -44,7 +44,7 @@ export function createAlertBanner({ navigate }) {
           : 'Các ô đỗ và đèn thuộc khu này đang hiện trạng thái cuối cùng đã biết.',
         ['devices']);
     } else if (gas >= T.gasFanOn) {
-      show('warn', 'warning', 'Khí gas cao', `Đang ở ${gas} ppm, quạt hút ${state.fan.on ? 'đang chạy' : 'chưa bật'}.`, []);
+      show('warn', 'warning', 'Khí gas cao', `MQ-2 đang ở ${gas}, quạt hút ${state.fan.on ? 'đang chạy' : 'chưa bật'}.`, []);
     } else {
       el.className = 'banner';
     }

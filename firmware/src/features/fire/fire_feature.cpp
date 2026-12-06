@@ -7,6 +7,9 @@
 static bool alarmOn = false;
 static bool sirenEnabled = true;
 static bool buttonPressed = false;
+static bool irDetected = false;
+static bool redLedState = false;
+static unsigned long lastBlink = 0;
 static bool suppressed = false; // Tạm ngừng báo lại khi đã tắt từ web nhưng chỉ số vẫn cao
 static String alarmCause = "";
 
@@ -25,37 +28,53 @@ static void publishFireState() {
   mqttPublishJson(TOPIC_FIRE_STATE, doc, true);
 }
 
+// Chỉ số đang vượt ngưỡng báo cháy (nhiệt độ chỉ tính khi DHT11 đã đọc được)
+static bool overThreshold() {
+  float temp = envGetTemp();
+  return envGetGas() >= GAS_FIRE || (!isnan(temp) && temp >= TEMP_FIRE);
+}
+
 void fireInit() {
   pinMode(PIN_BUZZER, OUTPUT);
   pinMode(PIN_LED_ALARM, OUTPUT);
-  pinMode(PIN_FIRE_BTN, INPUT_PULLUP);
+  pinMode(PIN_FIRE_BTN, INPUT);   // nút Grove có sẵn điện trở, HIGH khi nhấn
+  pinMode(PIN_IR, INPUT);
   digitalWrite(PIN_BUZZER, LOW);
   digitalWrite(PIN_LED_ALARM, LOW);
 }
 
 void fireLoop() {
-  int gas = envGetGas();
-  float temp = envGetTemp();
-  bool overThreshold = (gas >= GAS_FIRE) || (temp >= TEMP_FIRE);
-
-  if (suppressed && !overThreshold) {
+  bool over = overThreshold();
+  if (suppressed && !over) {
     suppressed = false;
   }
 
-  buttonPressed = (digitalRead(PIN_FIRE_BTN) == LOW);
+  buttonPressed = (digitalRead(PIN_FIRE_BTN) == HIGH);
+  irDetected = (digitalRead(PIN_IR) == LOW);
 
+  // Nút nhấn và IR luôn báo được; chỉ số cao thì không báo lại khi vừa tắt từ web (suppressed)
   if (!alarmOn && buttonPressed) {
     alarmOn = true;
     alarmCause = "button";
-  } else if (!alarmOn && !suppressed && overThreshold) {
+  } else if (!alarmOn && irDetected) {
     alarmOn = true;
-    alarmCause = (gas >= GAS_FIRE) ? "gas" : "temp";
+    alarmCause = "ir";
+  } else if (!alarmOn && !suppressed && over) {
+    alarmOn = true;
+    alarmCause = (envGetGas() >= GAS_FIRE) ? "gas" : "temp";
   }
 
-  // Điều khiển phần cứng còi & đèn nháy không chặn vòng lặp (non-blocking)
+  // Còi kêu liên tục, LED đỏ đổi trạng thái mỗi ALARM_BLINK_MS, dùng millis() để không chặn vòng lặp
   digitalWrite(PIN_BUZZER, (alarmOn && sirenEnabled) ? HIGH : LOW);
-  bool ledBlink = alarmOn && ((millis() / 300) % 2 == 0);
-  digitalWrite(PIN_LED_ALARM, ledBlink ? HIGH : LOW);
+  if (alarmOn) {
+    if (millis() - lastBlink >= ALARM_BLINK_MS) {
+      redLedState = !redLedState;
+      lastBlink = millis();
+    }
+  } else {
+    redLedState = false;
+  }
+  digitalWrite(PIN_LED_ALARM, redLedState ? HIGH : LOW);
 
   if (alarmOn != prevAlarm || sirenEnabled != prevSiren || buttonPressed != prevBtn || suppressed != prevSuppressed) {
     prevAlarm = alarmOn;
@@ -71,7 +90,7 @@ void fireHandleCommand(const String& topic, JsonDocument& doc) {
     if (!doc["alarm"].as<bool>()) {
       alarmOn = false;
       buttonPressed = false;
-      suppressed = (envGetGas() >= GAS_FIRE) || (envGetTemp() >= TEMP_FIRE);
+      suppressed = overThreshold();
       alarmCause = "";
       publishFireState();
     }

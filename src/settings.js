@@ -2,10 +2,11 @@
 // Ngưỡng được ghi thẳng vào T (src/config.js) để mọi nơi đang đọc T tự dùng giá trị mới.
 import { T } from './config.js';
 
-const KEY = 'garage-settings';
+// v2: ngưỡng gas đổi từ ppm sang giá trị ADC, bỏ cài đặt cũ đã lưu theo thang ppm
+const KEY = 'garage-settings-v2';
 
 // Các ngưỡng cho phép chỉnh
-export const THRESHOLD_KEYS = ['gasFanOn', 'gasFanOff', 'gasFire', 'tempWarn', 'tempFire', 'humLow', 'humHigh', 'lightHoldMs'];
+export const THRESHOLD_KEYS = ['gasFanOn', 'gasFanOff', 'gasFire', 'airFanOn', 'airFanOff', 'tempWarn', 'tempFire', 'humLow', 'humHigh', 'lightHoldMs'];
 
 // Tuỳ chọn khác
 export const prefs = {
@@ -53,12 +54,15 @@ export function validateThresholds(v) {
     if (!Number.isFinite(v[k])) err[k] = 'Nhập một số';
     else if (v[k] < min || v[k] > max) err[k] = `Trong khoảng ${min} - ${max}`;
   };
-  need('gasFanOff', 50, 5000); need('gasFanOn', 50, 5000); need('gasFire', 50, 5000);
+  // MQ-2 / MQ-135: giá trị ADC 12 bit 0..4095
+  need('gasFanOff', 0, 4095); need('gasFanOn', 0, 4095); need('gasFire', 0, 4095);
+  need('airFanOff', 0, 4095); need('airFanOn', 0, 4095);
   need('tempWarn', 20, 100); need('tempFire', 20, 100);
   need('humLow', 0, 100); need('humHigh', 0, 100);
   need('lightHoldMs', 2000, 600000);
   if (!err.gasFanOff && !err.gasFanOn && v.gasFanOff >= v.gasFanOn) err.gasFanOff = 'Phải nhỏ hơn ngưỡng bật quạt';
   if (!err.gasFanOn && !err.gasFire && v.gasFanOn >= v.gasFire) err.gasFanOn = 'Phải nhỏ hơn ngưỡng báo cháy';
+  if (!err.airFanOff && !err.airFanOn && v.airFanOff >= v.airFanOn) err.airFanOff = 'Phải nhỏ hơn ngưỡng bật quạt';
   if (!err.tempWarn && !err.tempFire && v.tempWarn >= v.tempFire) err.tempWarn = 'Phải nhỏ hơn ngưỡng báo cháy';
   if (!err.humLow && !err.humHigh && v.humLow >= v.humHigh) err.humLow = 'Phải nhỏ hơn mức trên';
   return err;

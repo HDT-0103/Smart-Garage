@@ -4,7 +4,8 @@
  * Dùng đúng topic và payload như firmware/src/features/*.
  *
  * Chạy: cd backend && npm run fake-esp32
- * Gõ trong terminal:  g = rò rỉ gas · c = xe vào/ra ô A1 · m = có người ở A1 · q = thoát
+ * Gõ trong terminal:  g = rò rỉ gas · i = IR phát hiện lửa · b = nhấn nút báo cháy
+ *                     c = xe vào/ra ô A1 · m = có người ở A1 · q = thoát
  */
 import mqtt from 'mqtt';
 import readline from 'node:readline';
@@ -25,11 +26,12 @@ const client = mqtt.connect(MQTT_URL, {
 const pub = (topic, data, retain = false) =>
   client.publish(topic, typeof data === 'string' ? data : JSON.stringify(data), { qos: 1, retain });
 
-const s = { temp: 29.5, hum: 65, gas: 170, leakUntil: 0, fanOn: false, fanAuto: true,
+const s = { temp: 29.5, hum: 65, gas: 850, air: 920, leakUntil: 0, fanOn: false, fanAuto: true,
   alarm: false, cause: '', siren: true, suppressed: false, carA1: false, lightA1: false, lightAuto: true, holdUntil: 0 };
 
 const fanState = () => pub(TOPICS.fanState, { on: s.fanOn, mode: s.fanAuto ? 'auto' : 'manual' }, true);
-const fireState = () => pub(TOPICS.fireState, { alarm: s.alarm, cause: s.alarm ? s.cause : '', siren: s.siren, button: false, suppressed: s.suppressed }, true);
+const fireState = () => pub(TOPICS.fireState, { alarm: s.alarm, cause: s.alarm ? s.cause : '', siren: s.siren, button: s.cause === 'button' && s.alarm, suppressed: s.suppressed }, true);
+const trigger = cause => { if (!s.alarm) { s.alarm = true; s.cause = cause; fireState(); } };
 const lightState = () => pub(TOPICS.lightState('A1'), { on: s.lightA1, mode: s.lightAuto ? 'auto' : 'manual' }, true);
 const slotState = () => pub(TOPICS.slot('A1'), { occupied: s.carA1, field: s.carA1 ? 135 : 48 }, true);
 
@@ -68,16 +70,22 @@ setInterval(() => {
   const leaking = Date.now() < s.leakUntil;
   s.temp += (Math.random() - 0.5) * 0.3 + (29.5 - s.temp) * 0.05;
   s.hum += (Math.random() - 0.5) * 1.2 + (65 - s.hum) * 0.05;
-  s.gas += (Math.random() - 0.5) * 20 + (leaking ? 180 : 0);
-  s.gas = s.fanOn ? s.gas - Math.max(0, s.gas - 165) * 0.16 : s.gas + (165 - s.gas) * 0.03;
-  const gas = Math.max(80, Math.round(s.gas));
-  pub(TOPICS.env, { temp: +s.temp.toFixed(1), hum: +s.hum.toFixed(1), gas });
+  // MQ-2 / MQ-135: giá trị ADC 0..4095 như firmware gửi
+  s.gas += (Math.random() - 0.5) * 60 + (leaking ? 420 : 0);
+  s.gas = s.fanOn ? s.gas - Math.max(0, s.gas - 850) * 0.16 : s.gas + (850 - s.gas) * 0.03;
+  s.air += (Math.random() - 0.5) * 60 + (leaking ? 200 : 0);
+  s.air = s.fanOn ? s.air - Math.max(0, s.air - 920) * 0.16 : s.air + (920 - s.air) * 0.03;
+  const gas = Math.min(4095, Math.max(0, Math.round(s.gas)));
+  const air = Math.min(4095, Math.max(0, Math.round(s.air)));
+  pub(TOPICS.env, { temp: +s.temp.toFixed(1), hum: +s.hum.toFixed(1), gas, air });
 
   const over = gas >= THRESHOLDS.gasFire || s.temp >= THRESHOLDS.tempFire;
   if (s.suppressed && !over) { s.suppressed = false; fireState(); }
   if (!s.alarm && !s.suppressed && over) { s.alarm = true; s.cause = gas >= THRESHOLDS.gasFire ? 'gas' : 'temp'; fireState(); }
   if (s.fanAuto) {
-    const want = s.fanOn ? (s.alarm || gas >= THRESHOLDS.gasFanOff) : (s.alarm || gas >= THRESHOLDS.gasFanOn);
+    const want = s.fanOn
+      ? (s.alarm || gas > THRESHOLDS.gasFanOff || air > THRESHOLDS.airFanOff)
+      : (s.alarm || gas >= THRESHOLDS.gasFanOn || air >= THRESHOLDS.airFanOn);
     if (want !== s.fanOn) { s.fanOn = want; fanState(); }
   }
   if (s.lightAuto) {
@@ -91,6 +99,8 @@ readline.emitKeypressEvents(process.stdin);
 if (process.stdin.isTTY) process.stdin.setRawMode(true);
 process.stdin.on('keypress', (_, key) => {
   if (key.name === 'q' || (key.ctrl && key.name === 'c')) { pub(statusTopic, 'offline', true); setTimeout(() => process.exit(0), 200); }
+  if (key.name === 'i') { trigger('ir'); console.log('[FAKE] IR phát hiện tín hiệu'); }
+  if (key.name === 'b') { trigger('button'); console.log('[FAKE] Nhấn nút báo cháy'); }
   if (key.name === 'g') { s.leakUntil = Date.now() + 20000; console.log('[FAKE] Rò rỉ gas 20 giây'); }
   if (key.name === 'c') { s.carA1 = !s.carA1; slotState(); console.log(`[FAKE] Ô A1: ${s.carA1 ? 'có xe' : 'trống'}`); }
   if (key.name === 'm') {
@@ -100,4 +110,4 @@ process.stdin.on('keypress', (_, key) => {
     console.log('[FAKE] Có người tại A1');
   }
 });
-console.log('[FAKE] Phím: g = rò rỉ gas · c = xe vào/ra A1 · m = có người ở A1 · q = thoát');
+console.log('[FAKE] Phím: g = rò rỉ gas · i = IR · b = nút báo cháy · c = xe vào/ra A1 · m = có người ở A1 · q = thoát');

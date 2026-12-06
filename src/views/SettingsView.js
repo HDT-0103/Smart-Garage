@@ -10,10 +10,14 @@ import { notifyPermission, requestNotifyPermission, playTestSound } from '../ser
 
 // Các ô nhập ngưỡng, chia nhóm. scale: hệ số đổi giữa giá trị hiển thị và giá trị lưu.
 const GROUPS = [
-  { title: 'Khí gas', icon: 'cloud-warning', fields: [
-    { key: 'gasFanOn', label: 'Bật quạt từ', unit: 'ppm' },
-    { key: 'gasFanOff', label: 'Tắt quạt khi dưới', unit: 'ppm' },
-    { key: 'gasFire', label: 'Báo cháy từ', unit: 'ppm' },
+  { title: 'Khí gas (MQ-2)', icon: 'cloud-warning', fields: [
+    { key: 'gasFanOn', label: 'Bật quạt từ', unit: 'ADC' },
+    { key: 'gasFanOff', label: 'Tắt quạt khi bằng hoặc dưới', unit: 'ADC' },
+    { key: 'gasFire', label: 'Báo cháy từ', unit: 'ADC' },
+  ]},
+  { title: 'Không khí (MQ-135)', icon: 'wind', fields: [
+    { key: 'airFanOn', label: 'Bật quạt từ', unit: 'ADC' },
+    { key: 'airFanOff', label: 'Tắt quạt khi bằng hoặc dưới', unit: 'ADC' },
   ]},
   { title: 'Nhiệt độ và độ ẩm', icon: 'thermometer', fields: [
     { key: 'tempWarn', label: 'Cảnh báo nhiệt độ từ', unit: '°C' },

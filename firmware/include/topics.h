@@ -5,9 +5,9 @@
 // Thầy hỏi "ESP32 gửi/nhận topic nào?" -> chỉ cần mở file này.
 
 // ==================== ESP32 -> Backend (publish) ====================
-#define TOPIC_ENV             "garage/env"          // { temp, hum, gas }
+#define TOPIC_ENV             "garage/env"          // { temp, hum, gas, air }  (gas, air: ADC 0..4095)
 #define TOPIC_FAN_STATE       "garage/fan/state"    // { on, mode }
-#define TOPIC_FIRE_STATE      "garage/fire/state"   // { alarm, cause, siren, button, suppressed }
+#define TOPIC_FIRE_STATE      "garage/fire/state"   // { alarm, cause: gas|temp|button|ir, siren, button, suppressed }
 
 // Topic có mã ô / mã thiết bị
 inline String topicSlot(const char* slotId)      { return String("garage/slot/") + slotId; }            // { occupied, field }

@@ -10,7 +10,7 @@ export const state = {
   slots: {},   // { A1: { id, row, col, occupied, pending, since, field } }
   lights: {},  // { A1: { id, on, mode: 'auto' | 'manual', holdUntil, lastSeen, distance } }
   movers: [],  // xe / người đang đi trên lối đi (chỉ dùng cho mô phỏng)
-  env: { temp: [], hum: [], gas: [] }, // mỗi phần tử { t, v }
+  env: { temp: [], hum: [], gas: [], air: [] }, // mỗi phần tử { t, v }; gas = MQ-2, air = MQ-135 (ADC)
   fan: { on: false, mode: 'auto', startedAt: null, peakGas: null, todayMs: LIVE ? 0 : 23 * 60e3 },
   fire: { alarm: false, cause: null, since: null, sirenEnabled: true, buttonPressed: false, suppressed: false },
   log: [],     // { t, cat, kind, icon, msg }
@@ -76,7 +76,7 @@ export const envUpdatedAt = () => state.env.temp[state.env.temp.length - 1]?.t;
 
 // Trả về lý do nếu chỉ số đang vượt ngưỡng báo cháy, ngược lại null
 export function fireCondition(temp = latest('temp'), gas = latest('gas')) {
-  if (gas >= T.gasFire) return `Nồng độ gas ${gas} ppm vượt ngưỡng`;
+  if (gas >= T.gasFire) return `Khí gas (MQ-2) ${gas} vượt ngưỡng ${T.gasFire}`;
   if (temp >= T.tempFire) return `Nhiệt độ ${temp}°C vượt ngưỡng`;
   return null;
 }

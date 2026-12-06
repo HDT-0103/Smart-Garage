@@ -2,7 +2,7 @@
  * TÍNH NĂNG 3b: BÁO CHÁY, LOA & NÚT NHẤN KHẨN CẤP (FIRE)
  * - Nhận trạng thái báo cháy từ ESP32: garage/fire/state
  *   Payload mẫu: { "alarm": true, "cause": "gas", "siren": true, "button": false, "suppressed": false }
- *   cause: "gas" | "temp" | "button"; suppressed: đã tắt từ web nhưng chỉ số vẫn cao (tạm không báo lại)
+ *   cause: "gas" | "temp" | "button" | "ir"; suppressed: đã tắt từ web nhưng chỉ số vẫn cao (tạm không báo lại)
  * - Gửi lệnh tắt báo cháy / tắt mở loa: garage/cmd/fire, garage/cmd/siren
  */
 import { TOPICS } from '../../config/topics.js';

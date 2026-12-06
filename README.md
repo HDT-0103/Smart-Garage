@@ -56,11 +56,11 @@ firmware/                         MẠCH ESP32 (C++ / PlatformIO)
     main.cpp                      Chỉ gọi init()/loop() của core và từng tính năng
     core/wifi_manager.*           Kết nối và tự nối lại WiFi
     core/mqtt_client.*            Kết nối MQTT, Last Will "offline", nhận lệnh
-    features/parking/             Cảm biến Hall ô đỗ
-    features/lighting/            HC-SR04 + LED, giữ sáng, bật/tắt tay
-    features/environment/         DHT22 + MQ-2
-    features/fire/                Báo cháy: còi, đèn đỏ, nút nhấn
-    features/fan/                 Quạt hút qua relay
+    features/parking/             2 Grove Hall ô đỗ (GPIO 16, 17)
+    features/lighting/            Grove Ultrasonic 1 chân (GPIO 18) + LED vàng (GPIO 25)
+    features/environment/         DHT11 (GPIO 4), MQ-2 (GPIO 35), MQ-135 (GPIO 34)
+    features/fire/                Báo cháy: IR (19), nút (23), LED đỏ (26), còi (27)
+    features/fan/                 Quạt hút qua transistor (GPIO 14)
 
 backend/                          BACKEND (Node.js)
   mosquitto/mosquitto.conf        Cấu hình broker cho demo LAN
@@ -111,5 +111,6 @@ docs/
 
 - Mã PIN mặc định là **1234**, đổi trong tab Cài đặt. PIN và ngưỡng chỉ lưu trong trình duyệt, phù hợp để demo, chưa phải bảo mật thật.
 - Ngưỡng chỉnh trong tab Cài đặt chỉ đổi cách web hiển thị cảnh báo. ESP32 dùng ngưỡng trong `firmware/include/config.h`.
+- MQ-2 và MQ-135 hiển thị giá trị ADC 0..4095 (chưa hiệu chuẩn ra ppm). Ngưỡng mặc định: quạt bật 1600, tắt 1200, báo cháy 2800.
 - Âm thanh báo cháy chỉ phát được sau khi đã bấm vào trang ít nhất một lần (quy định của trình duyệt).
 - Chế độ thật chỉ hiện những ESP32 đã từng kết nối. Nếu cả mô hình dùng 1 ESP32 (`DEVICE_ID "main"`), các ô đỗ và đèn được tính theo ESP32 đó.

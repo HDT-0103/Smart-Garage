@@ -70,7 +70,7 @@ export function createOverviewView({ navigate }) {
     setHTML(k('light'), `${lightsOnCount()}<small>/ ${SLOT_IDS.length}</small>`);
     setText(k('lightD'), man ? `${man} đèn đang chỉnh tay` : 'Tất cả đang tự động');
     const envOk = isEnvOnline();
-    setHTML(k('gas'), `${fmtInt(latest('gas'))}<small>ppm</small>`);
+    setHTML(k('gas'), `${fmtInt(latest('gas'))}<small>ADC</small>`);
     setText(k('gasD'), envOk ? `${fmtDec(latest('temp'))}°C · độ ẩm ${fmtInt(latest('hum'))}%` : `Dữ liệu cũ, cập nhật lúc ${fmtTime(envUpdatedAt())}`);
     setHTML(k('fire'), f.alarm ? tag('crit', 'fire', 'Đang báo cháy')
       : !envOk ? tag('crit', 'wifi-slash', 'Không xác định, mất kết nối')

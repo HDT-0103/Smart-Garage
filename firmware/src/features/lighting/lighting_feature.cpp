@@ -6,8 +6,7 @@
 
 struct LightZone {
   const char* id;
-  int trigPin;
-  int echoPin;
+  int sigPin;   // Grove Ultrasonic dùng chung một chân SIG để phát và nhận
   int ledPin;
   bool autoMode;
   bool on;
@@ -16,22 +15,29 @@ struct LightZone {
 
 // Thêm khu vực đèn mới bằng cách thêm 1 dòng vào bảng dưới
 static LightZone zones[] = {
-  { "A1", PIN_TRIG_A1, PIN_ECHO_A1, PIN_LED_LIGHT_A1, true, false, 0 },
+  { "A1", PIN_ULTRASONIC, PIN_LED_LIGHT, true, false, 0 },
 };
 
 static unsigned long lastMotionCheck = 0;
+static unsigned long lastMotionPublish = 0;
 
-static int measureDistanceCm(int trigPin, int echoPin) {
-  digitalWrite(trigPin, LOW);
+// Trả về khoảng cách (cm), -1 nếu không nhận được phản hồi
+static float measureDistanceCm(int sigPin) {
+  // Phát xung kích hoạt 10 µs
+  pinMode(sigPin, OUTPUT);
+  digitalWrite(sigPin, LOW);
   delayMicroseconds(2);
-  digitalWrite(trigPin, HIGH);
+  digitalWrite(sigPin, HIGH);
   delayMicroseconds(10);
-  digitalWrite(trigPin, LOW);
+  digitalWrite(sigPin, LOW);
 
-  // Timeout 25ms (~4m) để tránh treo vòng lặp loop()
-  unsigned long duration = pulseIn(echoPin, HIGH, 25000);
-  if (duration == 0) return 300;
-  return static_cast<int>(duration * 0.034f / 2.0f);
+  // Chuyển chân sang nhận, chờ tối đa 25 ms (~4 m) để không treo vòng lặp
+  pinMode(sigPin, INPUT);
+  unsigned long duration = pulseIn(sigPin, HIGH, 25000);
+  if (duration == 0) return -1;
+
+  // Âm thanh đi 0.0343 cm/µs, chia 2 vì sóng đi tới vật rồi phản xạ về
+  return duration * 0.0343f / 2.0f;
 }
 
 static void publishLightState(const LightZone& z) {
@@ -51,8 +57,6 @@ static void applyZoneOutput(LightZone& z, bool newOn, bool forcePublish = false)
 
 void lightingInit() {
   for (auto& z : zones) {
-    pinMode(z.trigPin, OUTPUT);
-    pinMode(z.echoPin, INPUT);
     pinMode(z.ledPin, OUTPUT);
     digitalWrite(z.ledPin, LOW);
   }
@@ -63,17 +67,22 @@ void lightingLoop() {
   if (now - lastMotionCheck < MOTION_INTERVAL_MS) return;
   lastMotionCheck = now;
 
-  for (auto& z : zones) {
-    int dist = measureDistanceCm(z.trigPin, z.echoPin);
+  bool publish = (now - lastMotionPublish >= MOTION_PUBLISH_MS);
+  if (publish) lastMotionPublish = now;
 
-    if (dist < LIGHT_DIST_CM) {
+  for (auto& z : zones) {
+    float dist = measureDistanceCm(z.sigPin);
+
+    if (dist >= LIGHT_MIN_CM && dist <= LIGHT_DIST_CM) {
       z.holdUntil = now + LIGHT_HOLD_MS;
     }
 
-    // Gửi khoảng cách mỗi lần đo để web hiện số đo trực tiếp
-    JsonDocument motionDoc;
-    motionDoc["distance"] = dist;
-    mqttPublishJson(topicMotion(z.id).c_str(), motionDoc);
+    // Gửi khoảng cách (mỗi MOTION_PUBLISH_MS) để web hiện số đo trực tiếp; bỏ qua lần đo lỗi
+    if (publish && dist >= 0) {
+      JsonDocument motionDoc;
+      motionDoc["distance"] = static_cast<int>(dist);
+      mqttPublishJson(topicMotion(z.id).c_str(), motionDoc);
+    }
 
     if (z.autoMode) {
       bool shouldBeOn = (now < z.holdUntil);
