@@ -40,7 +40,7 @@ export function createSparkline(o) {
     let lo = Math.min(...vals) - (o.pad ?? 0), hi = Math.max(...vals) + (o.pad ?? 0);
     if (o.threshold != null) hi = Math.max(hi, o.threshold + (o.pad ?? 0));
     if (o.floor != null) lo = Math.max(o.floor, lo);
-    const x = i => (i / (data.length - 1)) * W;
+    const x = i => (data.length > 1 ? i / (data.length - 1) : 1) * W; // 1 điểm thì vẽ ở mép phải
     const y = v => TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOT);
     const pts = data.map((d, i) => `${x(i).toFixed(1)},${y(d.v).toFixed(1)}`).join(' ');
     const line = (x1, y1, x2, y2, extra) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" vector-effect="non-scaling-stroke" ${extra}/>`;

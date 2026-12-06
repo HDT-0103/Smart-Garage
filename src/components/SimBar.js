@@ -1,4 +1,4 @@
-// Thanh công cụ mô phỏng (xoá khi nối phần cứng thật)
+// Thanh công cụ mô phỏng, chỉ hiện ở chế độ mô phỏng (xem App.js)
 import './SimBar.css';
 import { html } from '../utils/dom.js';
 import { simCarArrive, simCarLeave, simWalker, simGasLeak, simDisconnect } from '../services/simulator.js';

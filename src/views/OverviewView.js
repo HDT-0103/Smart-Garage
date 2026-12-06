@@ -2,7 +2,7 @@ import './OverviewView.css';
 import { html, $, setHTML, setText } from '../utils/dom.js';
 import { ui, notify, latest, freeCount, occupiedCount, lightsOnCount, manualLightCount, isEnvOnline, envUpdatedAt } from '../store.js';
 import { SLOT_IDS } from '../config.js';
-import { fmtDec, fmtTime } from '../utils/format.js';
+import { fmtDec, fmtTime, fmtInt } from '../utils/format.js';
 import { tag, bindSegment } from '../components/ui/controls.js';
 import { createLotMap } from '../components/ui/LotMap.js';
 import { createLogList } from '../components/ui/LogList.js';
@@ -70,8 +70,8 @@ export function createOverviewView({ navigate }) {
     setHTML(k('light'), `${lightsOnCount()}<small>/ ${SLOT_IDS.length}</small>`);
     setText(k('lightD'), man ? `${man} đèn đang chỉnh tay` : 'Tất cả đang tự động');
     const envOk = isEnvOnline();
-    setHTML(k('gas'), `${latest('gas')}<small>ppm</small>`);
-    setText(k('gasD'), envOk ? `${fmtDec(latest('temp'))}°C · độ ẩm ${Math.round(latest('hum'))}%` : `Dữ liệu cũ, cập nhật lúc ${fmtTime(envUpdatedAt())}`);
+    setHTML(k('gas'), `${fmtInt(latest('gas'))}<small>ppm</small>`);
+    setText(k('gasD'), envOk ? `${fmtDec(latest('temp'))}°C · độ ẩm ${fmtInt(latest('hum'))}%` : `Dữ liệu cũ, cập nhật lúc ${fmtTime(envUpdatedAt())}`);
     setHTML(k('fire'), f.alarm ? tag('crit', 'fire', 'Đang báo cháy')
       : !envOk ? tag('crit', 'wifi-slash', 'Không xác định, mất kết nối')
       : f.suppressed ? tag('warn', 'bell-slash', 'Đã tắt, chỉ số còn cao')

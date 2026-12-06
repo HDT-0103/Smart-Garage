@@ -1,7 +1,7 @@
 // Ghép các component thành trang và điều hướng giữa các tab.
 // Thêm tab mới: tạo file trong src/views rồi thêm một dòng vào VIEWS.
 import { state, subscribe, latest, freeCount, lightsOnCount, isEnvOnline } from './store.js';
-import { T } from './config.js';
+import { T, LIVE } from './config.js';
 import { createHeader } from './components/Header.js';
 import { createTabs } from './components/Tabs.js';
 import { createAlertBanner } from './components/AlertBanner.js';
@@ -46,11 +46,11 @@ export function createApp(root) {
   const header = createHeader(ctx);
   const tabs = createTabs(VIEWS, navigate);
   const banner = createAlertBanner(ctx);
-  const sim = createSimBar();
   const views = Object.fromEntries(VIEWS.map(v => [v.id, v.create(ctx)]));
   let active = null;
 
-  root.append(header.el, tabs.el, banner.el, ...Object.values(views).map(v => v.el), sim.el);
+  root.append(header.el, tabs.el, banner.el, ...Object.values(views).map(v => v.el));
+  if (!LIVE) root.append(createSimBar().el); // nút mô phỏng chỉ có khi chưa nối backend
 
   function navigate(id) {
     id = ALIASES[id] ?? id;

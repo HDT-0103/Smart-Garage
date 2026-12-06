@@ -1,103 +1,115 @@
-# Hầm xe thông minh - Dashboard
+# Hầm xe thông minh (Smart Garage)
 
-Dashboard theo dõi và điều khiển hầm gửi xe 20 chỗ: chỗ đỗ, hệ thống đèn, môi trường, báo cháy, quạt hút.
+Hệ thống theo dõi và điều khiển hầm gửi xe 20 chỗ: chỗ đỗ, đèn tự động, nhiệt độ/độ ẩm/khí gas, báo cháy, quạt hút.
 
-## Chạy
+Dự án có 3 phần, mỗi phần một thư mục:
+
+| Phần | Thư mục | Chạy ở đâu |
+|---|---|---|
+| **Mạch ESP32** (firmware) | [`firmware/`](firmware/) | Nạp xuống ESP32 bằng PlatformIO |
+| **Backend** | [`backend/`](backend/) | Node.js trên laptop |
+| **Web dashboard** | `index.html`, `src/` (thư mục gốc, để Vercel build) | Vercel, hoặc `npm run dev` |
+
+```
+ESP32 + cảm biến --MQTT--> broker (Mosquitto / HiveMQ) --MQTT--> Backend --SSE--> Web
+                                                                  |
+                                                                  v
+                                                         Postgres (lưu lịch sử)
+ESP32 <--MQTT-- broker <--MQTT-- Backend <--POST /api/cmd-- Web (bấm nút)
+```
+
+- **Thầy hỏi tính năng nào thì mở file nào:** xem [docs/van-dap.md](docs/van-dap.md)
+- **Linh kiện, topic MQTT, cách nối mạch:** xem [docs/ket-noi-thiet-bi.md](docs/ket-noi-thiet-bi.md)
+- **Deploy backend lên mạng + lưu dữ liệu (HiveMQ Cloud, Render, Supabase):** xem [docs/deploy.md](docs/deploy.md)
+
+## Chạy nhanh
 
 ```bash
-npm install
-npm run dev      # mở http://localhost:5173
-npm run build    # xuất bản tĩnh ra thư mục dist/
+# 1. MQTT broker (cài một lần: brew install mosquitto)
+mosquitto -c backend/mosquitto/mosquitto.conf -v
+
+# 2. Backend
+cd backend && cp .env.example .env && npm install && npm run dev
+
+# 3. Web, nối vào backend
+npm install && npm run dev
+# mở http://localhost:5173/?backend=http://localhost:3001
 ```
+
+Chưa có mạch thì chạy `cd backend && npm run fake-esp32` để giả làm một ESP32 gửi dữ liệu (công cụ test, không phải code mạch).
+
+Web có 2 chế độ, thấy ở chip góc trên bên phải:
+
+- **Dữ liệu mô phỏng** (mặc định, bản đang deploy Vercel): web tự sinh dữ liệu, có thanh nút mô phỏng ở cuối trang.
+- **Dữ liệu thật**: mở web kèm `?backend=<địa chỉ backend>`. Web nhớ địa chỉ này, mở `?backend=off` để quay lại mô phỏng.
 
 ## Cấu trúc
 
 ```
-src/
-  main.js               Điểm khởi động: nạp font, icon, CSS, khởi tạo app và bộ mô phỏng
-  App.js                Ghép các component, danh sách tab (VIEWS) và điều hướng
-  config.js             Bố cục bãi (hàng A-D, cột 1-5, lối đi), danh sách ESP32 và ngưỡng mặc định
-  settings.js           Ngưỡng, mã PIN, tuỳ chọn thông báo người dùng chỉnh trên web (lưu localStorage)
-  store.js              Trạng thái toàn hệ thống, subscribe/notify, các hàm đọc nhanh (selectors)
+firmware/                         MẠCH ESP32 (C++ / PlatformIO)
+  platformio.ini                  Board + thư viện (PubSubClient, ArduinoJson, DHT)
+  include/
+    config.h                      Bật/tắt tính năng, chân GPIO, ngưỡng, chu kỳ đọc
+    topics.h                      Toàn bộ MQTT topic mạch gửi/nhận
+    secrets.example.h             Mẫu WiFi + MQTT (copy thành secrets.h)
+  src/
+    main.cpp                      Chỉ gọi init()/loop() của core và từng tính năng
+    core/wifi_manager.*           Kết nối và tự nối lại WiFi
+    core/mqtt_client.*            Kết nối MQTT, Last Will "offline", nhận lệnh
+    features/parking/             Cảm biến Hall ô đỗ
+    features/lighting/            HC-SR04 + LED, giữ sáng, bật/tắt tay
+    features/environment/         DHT22 + MQ-2
+    features/fire/                Báo cháy: còi, đèn đỏ, nút nhấn
+    features/fan/                 Quạt hút qua relay
 
-  logic/                Quy tắc nghiệp vụ, không đụng tới giao diện
-    parking.js          Cập nhật ô có xe / trống
-    lights.js           Đèn tự động theo cảm biến siêu âm, bật/tắt tay
-    environment.js      Nhận số liệu nhiệt độ, độ ẩm, gas; tự bật/tắt quạt
-    fire.js             Báo cháy, tắt báo cháy từ web, loa
-    fan.js              Quạt hút
-    devices.js          Nhịp tín hiệu ESP32, phát hiện mất kết nối
-    log.js              Ghi nhật ký sự kiện
+backend/                          BACKEND (Node.js)
+  mosquitto/mosquitto.conf        Cấu hình broker cho demo LAN
+  src/
+    index.js                      Chỉ nối các phần: MQTT -> router -> tính năng -> Web
+    config/env.js                 Đọc backend/.env (địa chỉ broker, cổng HTTP)
+    config/topics.js              Toàn bộ MQTT topic
+    config/thresholds.js          Ngưỡng gas, nhiệt độ
+    config/layout.js              Mã ô A1..D5, danh sách ESP32
+    core/mqttClient.js            Kết nối broker, publish lệnh
+    core/mqttRouter.js            Topic nào -> file tính năng nào
+    features/<tính năng>/         Mỗi tính năng: nhận dữ liệu, lưu trạng thái, gửi lệnh
+      parking, lighting, environment, fire, fan, devices
+    api/httpServer.js             Máy chủ HTTP + CORS
+    api/routes.js                 Danh sách API (/api/status, /api/cmd/...)
+    api/events.js                 Đẩy dữ liệu realtime xuống Web (SSE)
+    api/snapshot.js               Gom trạng thái mọi tính năng
+    storage/schema.sql            Bảng env_readings, events
+    storage/db.js                 Kết nối Postgres (bỏ qua nếu chưa đặt DATABASE_URL)
+    storage/history.js            Ghi / đọc lịch sử, xoá dữ liệu cũ
+  tools/fake-esp32.js             Công cụ test: giả làm ESP32
 
+src/                              WEB DASHBOARD (Vite + JS thuần)
+  main.js                         Khởi động: chọn backend thật hoặc mô phỏng
+  App.js                          Ghép component, danh sách tab
+  config.js                       Bố cục bãi, ESP32, ngưỡng, địa chỉ backend
+  settings.js                     Ngưỡng, mã PIN chỉnh trên web (localStorage)
+  store.js                        Trạng thái toàn hệ thống + selectors
+  logic/                          Quy tắc nghiệp vụ theo tính năng (parking, lights, environment, fire, fan, devices, log)
   services/
-    device.js           Gửi lệnh xuống ESP32 (chỗ nối MQTT / Firebase)
-    simulator.js        Dữ liệu giả lập (kể cả mất kết nối), bỏ đi khi có phần cứng thật
-    alerts.js           Thông báo trình duyệt và còi báo cháy (Web Audio)
+    backend.js                    Nhận dữ liệu từ backend (SSE) và gửi lệnh (fetch)
+    device.js                     sendCommand(): lệnh trên web -> API backend
+    simulator.js                  Dữ liệu giả lập (chỉ ở chế độ mô phỏng)
+    alerts.js                     Thông báo trình duyệt, còi báo cháy
+  components/                     Header, tab, dải cảnh báo, sơ đồ bãi, biểu đồ, hộp PIN...
+  views/                          Mỗi tab một file (Tổng quan, Bãi đỗ, Chiếu sáng, An toàn, Nhật ký, Thiết bị, Cài đặt)
+  styles/                         Màu, bố cục chung
 
-  components/           Phần giao diện dùng chung
-    Header.js           Logo, đồng hồ, nút sáng/tối
-    Tabs.js             Thanh tab có nhãn đếm
-    AlertBanner.js      Dải cảnh báo cháy / gas cao
-    SimBar.js           Nút mô phỏng
-    alarmActions.js     Tắt báo cháy / tắt loa, luôn hỏi mã PIN
-    ui/LotMap.js        Sơ đồ lưới bãi đỗ (lớp chỗ đỗ hoặc đèn)
-    ui/Sparkline.js     Biểu đồ đường có tooltip
-    ui/LogList.js       Danh sách sự kiện
-    ui/controls.js      tag(), bindSegment(), envTags()
-    ui/PinDialog.js     Hộp thoại nhập mã PIN (sai 3 lần khoá 30 giây)
+render.yaml                       Cấu hình deploy backend lên Render
 
-  views/                Mỗi tab một file
-    OverviewView.js     Tổng quan
-    ParkingView.js      Bãi đỗ
-    LightsView.js       Chiếu sáng
-    SafetyView.js       An toàn = ghép 3 phần trong views/safety/
-      safety/FirePanel.js   Báo cháy
-      safety/FanPanel.js    Quạt hút
-      safety/EnvPanels.js   Nhiệt độ, độ ẩm, khí gas
-    LogView.js          Nhật ký
-    DevicesView.js      Thiết bị (mở từ chip trên header, không nằm trên thanh tab)
-    SettingsView.js     Cài đặt (mở từ nút bánh răng trên header)
-
-  styles/
-    tokens.css          Màu, bóng đổ cho chế độ sáng và tối
-    base.css            Reset, lưới, panel và các khối bố cục chung
+docs/
+  van-dap.md                      Bảng tra: câu hỏi -> file
+  ket-noi-thiet-bi.md             Linh kiện, topic MQTT, chạy cả hệ thống
+  deploy.md                       Deploy backend + broker + database lên mạng
 ```
-
-Mỗi component nằm cạnh file `.css` riêng của nó và tự import CSS đó.
 
 ## Ghi chú cho buổi demo
 
-- Mã PIN mặc định là **1234**, đổi trong tab Cài đặt. PIN và ngưỡng chỉ lưu trong trình duyệt (localStorage), phù hợp để demo, chưa phải bảo mật thật.
+- Mã PIN mặc định là **1234**, đổi trong tab Cài đặt. PIN và ngưỡng chỉ lưu trong trình duyệt, phù hợp để demo, chưa phải bảo mật thật.
+- Ngưỡng chỉnh trong tab Cài đặt chỉ đổi cách web hiển thị cảnh báo. ESP32 dùng ngưỡng trong `firmware/include/config.h`.
 - Âm thanh báo cháy chỉ phát được sau khi đã bấm vào trang ít nhất một lần (quy định của trình duyệt).
-- Thông báo hệ thống cần cho phép quyền trong trình duyệt; bật ở tab Cài đặt.
-- Nút "Mất kết nối ESP32" ngắt ESP32 trung tâm 30 giây. Sau khoảng 6 giây không có tín hiệu, dashboard báo mất kết nối. Tab Thiết bị ngắt / nối lại từng ESP32.
-
-## Luồng dữ liệu
-
-```
-Cảm biến / mô phỏng  ->  logic/*  ->  store (state + notify)  ->  App  ->  view đang mở
-Người dùng bấm nút   ->  logic/*  ->  services/device.sendCommand  ->  ESP32
-```
-
-- Component chỉ **đọc** state và gọi hàm trong `logic/`. Không component nào tự sửa state.
-- Mỗi component là một hàm `createX()` trả về `{ el, update(state) }`.
-- `App.js` chỉ gọi `update` cho tab đang mở, cộng với thanh tab và dải cảnh báo.
-
-## Nối phần cứng thật
-
-Xem hướng dẫn đầy đủ (linh kiện, topic MQTT, code ESP32) tại [docs/ket-noi-thiet-bi.md](docs/ket-noi-thiet-bi.md). Tóm tắt:
-
-1. Trong `main.js`, bỏ `startSimulator()` và xoá `SimBar` khỏi `App.js`.
-2. Kết nối MQTT / Firebase, rồi từ dữ liệu thiết bị gọi:
-   - `ingestEnv({ t, temp, hum, gas })`
-   - `onMotion('B3', distanceCm)` cho từng cảm biến siêu âm, rồi `tickAutoLights()` theo chu kỳ
-   - `setOccupied('B3', true, fieldUT)` khi cảm biến từ trường đổi trạng thái
-   - `pressFireButton()` khi nút báo cháy tại chỗ được nhấn
-3. Viết phần gửi lệnh trong `sendCommand()` ở `services/device.js`.
-
-## Thêm tab mới
-
-1. Tạo `src/views/TenView.js` trả về `{ el, update(state) }`.
-2. Thêm một dòng vào mảng `VIEWS` trong `App.js` (id, nhãn, icon Phosphor, badge nếu cần). Đặt `inTabs: false` nếu không muốn hiện trên thanh tab.
-
-Thanh tab nên giữ tối đa 5 mục để vừa màn hình điện thoại. Nội dung mới nên gộp vào tab có sẵn hoặc đưa lên header.
+- Chế độ thật chỉ hiện những ESP32 đã từng kết nối. Nếu cả mô hình dùng 1 ESP32 (`DEVICE_ID "main"`), các ô đỗ và đèn được tính theo ESP32 đó.

@@ -1,34 +1,29 @@
-# Hướng dẫn nối thiết bị thật vào dashboard
+# Nối thiết bị thật vào dashboard
 
-Hiện tại dashboard chạy bằng dữ liệu mô phỏng (`src/services/simulator.js`). Tài liệu này ghi lại cách nối ESP32 vào khi làm phần cứng.
-
-## 1. Kiến trúc đề xuất
+## 1. Kiến trúc
 
 ```
-[ESP32 + cảm biến] --WiFi--> [MQTT broker] <--WebSocket-- [Dashboard web]
-        ^                                                       |
-        +------------------- lệnh điều khiển -------------------+
+[ESP32 + cảm biến] --MQTT--> [Mosquitto broker] --MQTT--> [Backend Node.js] --SSE--> [Web dashboard]
+        ^                                                        |                        |
+        +---------------------- lệnh MQTT -----------------------+<---- POST /api/cmd ---+
 ```
 
-- **MQTT broker:** chọn một trong hai
-  - Mosquitto chạy trên laptop: miễn phí, chạy trong mạng LAN, hợp để demo ở lớp.
-  - HiveMQ Cloud (gói free): truy cập được từ mọi nơi, không cần cài gì.
-- **ESP32** dùng thư viện `PubSubClient` + `ArduinoJson`.
-- **Web** dùng thư viện `mqtt` (mqtt.js), kết nối qua WebSocket.
+- **MQTT broker:** Mosquitto chạy trên laptop (demo trong mạng LAN), hoặc HiveMQ Cloud (gói free).
+- **ESP32** (`firmware/`): thư viện `PubSubClient` + `ArduinoJson`, chỉ nói chuyện với broker.
+- **Backend** (`backend/`): nghe mọi topic `garage/#`, giữ trạng thái, mở API HTTP cho web.
+- **Web** (`src/`): nhận dữ liệu realtime từ backend qua Server-Sent Events, gửi lệnh bằng POST.
 
-### Nguyên tắc quan trọng: logic an toàn phải chạy trên ESP32
+### Logic an toàn chạy trên ESP32
 
-Ở bản demo, việc quyết định bật quạt hay báo cháy đang nằm trên web (`src/logic/`). Khi làm thật thì **ESP32 phải tự quyết**, vì nếu tắt trình duyệt hay mất mạng thì hệ thống vẫn phải báo cháy và bật quạt.
-
-| Việc | Bản demo | Bản thật |
+| Việc | Chế độ mô phỏng | Chế độ thật |
 |---|---|---|
-| Gas vượt ngưỡng thì bật quạt | Web | ESP32 |
-| Vượt ngưỡng thì kêu loa, nháy đèn | Web | ESP32 |
-| Đèn tự sáng khi có chuyển động | Web | ESP32 |
+| Gas vượt ngưỡng thì bật quạt | Web | ESP32 (`fan_feature.cpp`) |
+| Vượt ngưỡng thì kêu loa, nháy đèn | Web | ESP32 (`fire_feature.cpp`) |
+| Đèn tự sáng khi có chuyển động | Web | ESP32 (`lighting_feature.cpp`) |
 | Hiển thị, biểu đồ, nhật ký | Web | Web |
-| Bấm nút bật/tắt, tắt báo cháy | Web gửi lệnh | Web gửi lệnh, ESP32 thực hiện rồi báo lại trạng thái |
+| Bấm nút bật/tắt, tắt báo cháy | Web | Web gửi lệnh, ESP32 thực hiện rồi báo lại trạng thái |
 
-Khi nối thật, web chỉ cần **hiển thị trạng thái ESP32 gửi lên** và **gửi lệnh xuống**.
+Ở chế độ thật, `src/logic/environment.js` không tự quyết bật quạt hay báo cháy nữa, chỉ hiển thị những gì ESP32 gửi lên.
 
 ## 2. Linh kiện gợi ý (theo file Excel ý tưởng)
 
@@ -39,193 +34,78 @@ Khi nối thật, web chỉ cần **hiển thị trạng thái ESP32 gửi lên*
 | Báo cháy | MQ-2 (gas), DHT22 (nhiệt độ, độ ẩm), còi buzzer, LED đỏ, nút nhấn | MQ-2 cần làm nóng khoảng 1–2 phút trước khi đo đúng, và phải hiệu chỉnh lại ngưỡng ppm. |
 | Hút khí độc | Quạt 5V/12V + module relay hoặc MOSFET | Không cấp nguồn quạt trực tiếp từ chân ESP32. |
 
-**Mô hình đồ án không cần đủ 20 cảm biến.** Có thể làm thật 2–4 ô, các ô còn lại vẫn chạy mô phỏng (xem mục 6).
+**Mô hình đồ án không cần đủ 20 cảm biến.** Có thể làm thật 2–4 ô, các ô còn lại vẫn chạy mô phỏng (các ô còn lại để trống trên dashboard).
 
-## 3. Thiết kế chủ đề (topic) MQTT
+## 3. MQTT topic
 
-Dữ liệu gửi dạng JSON. Mọi topic bắt đầu bằng `garage/`.
+Dữ liệu gửi dạng JSON, mọi topic bắt đầu bằng `garage/`. Danh sách đầy đủ trong `firmware/include/topics.h` và `backend/src/config/topics.js`.
 
-### ESP32 gửi lên (web lắng nghe)
+### ESP32 gửi lên
 
-| Topic | Ví dụ payload | Tần suất |
-|---|---|---|
-| `garage/env` | `{"temp":30.4,"hum":66,"gas":182}` | 2 giây |
-| `garage/slot/B3` | `{"occupied":true,"field":135}` | Khi đổi trạng thái |
-| `garage/motion/B3` | `{"distance":85}` | Khi có chuyển động |
-| `garage/light/B3/state` | `{"on":true,"mode":"auto"}` | Khi đổi trạng thái |
-| `garage/fan/state` | `{"on":true,"mode":"auto"}` | Khi đổi trạng thái |
-| `garage/fire/state` | `{"alarm":true,"cause":"gas","siren":true,"button":false}` | Khi đổi trạng thái |
-| `garage/device/<tên>/status` | `"online"` / `"offline"` | Dùng tính năng Last Will của MQTT |
+| Topic | Ví dụ payload | Khi nào | Retain |
+|---|---|---|---|
+| `garage/env` | `{"temp":30.4,"hum":66,"gas":182}` | 2 giây | |
+| `garage/slot/A1` | `{"occupied":true,"field":135}` | Khi đổi trạng thái | có |
+| `garage/motion/A1` | `{"distance":85}` | Mỗi lần đo (1 giây) | |
+| `garage/light/A1/state` | `{"on":true,"mode":"auto"}` | Khi đổi trạng thái | có |
+| `garage/fan/state` | `{"on":true,"mode":"auto"}` | Khi đổi trạng thái | có |
+| `garage/fire/state` | `{"alarm":true,"cause":"gas","siren":true,"button":false,"suppressed":false}` | Khi đổi trạng thái | có |
+| `garage/device/<id>/status` | `online` / `offline` | Khi kết nối; `offline` do broker gửi (Last Will) | có |
 
-### Web gửi xuống (ESP32 lắng nghe)
+`cause` là `gas`, `temp` hoặc `button`. `suppressed = true` nghĩa là đã tắt từ web nhưng chỉ số vẫn cao.
+
+### Backend gửi xuống
 
 | Topic | Ví dụ payload |
 |---|---|
-| `garage/cmd/light/B3` | `{"on":false}` hoặc `{"mode":"auto"}` |
-| `garage/cmd/light/all` | `{"mode":"manual","on":true}` |
+| `garage/cmd/light/A1` | `{"on":false}` hoặc `{"mode":"auto"}` |
+| `garage/cmd/light/all` | `{"mode":"manual","on":true}` hoặc `{"mode":"auto"}` |
 | `garage/cmd/fan` | `{"on":true}` hoặc `{"mode":"auto"}` |
 | `garage/cmd/fire` | `{"alarm":false}` (tắt báo cháy) |
 | `garage/cmd/siren` | `{"enabled":false}` |
 
-Các topic `.../status` nên gửi với cờ **retain**, để vừa mở web là thấy ngay trạng thái hiện tại.
+### API backend cho web
 
-## 4. Phần web cần sửa
+| API | Việc |
+|---|---|
+| `GET /api/status` | Toàn bộ trạng thái (mở thử trên trình duyệt để kiểm tra) |
+| `GET /api/events` | Luồng realtime SSE: `snapshot` lúc mới nối, sau đó `env`, `slot`, `motion`, `light`, `fan`, `fire`, `device`, `broker` |
+| `POST /api/cmd/fan` | `{"on":true}` hoặc `{"mode":"auto"}` |
+| `POST /api/cmd/fire/off` | Tắt báo cháy |
+| `POST /api/cmd/siren` | `{"enabled":false}` |
+| `POST /api/cmd/light/A1` | `{"on":true}` hoặc `{"mode":"auto"}` |
+| `POST /api/cmd/light/all` | `{"mode":"manual","on":true}` |
 
-### Bước 1: cài thư viện
-```bash
-npm install mqtt
-```
+Thử lệnh bằng curl: `curl -X POST localhost:3001/api/cmd/fan -H 'Content-Type: application/json' -d '{"on":true}'`
 
-### Bước 2: tạo `src/services/mqtt.js`
-```js
-import mqtt from 'mqtt';
-import { ingestEnv } from '../logic/environment.js';
-import { onMotion } from '../logic/lights.js';
-import { setOccupied } from '../logic/parking.js';
-import { state, notify } from '../store.js';
+## 4. Chạy cả hệ thống
 
-// Mosquitto trên laptop: ws://<IP-laptop>:9001
-// HiveMQ Cloud:          wss://<cluster>.hivemq.cloud:8884/mqtt
-const BROKER = 'ws://192.168.1.10:9001';
+1. **Broker:** `brew install mosquitto` (một lần), rồi từ thư mục gốc: `mosquitto -c backend/mosquitto/mosquitto.conf -v`
+2. **Backend:** `cd backend && cp .env.example .env && npm install && npm run dev`. Mở `http://localhost:3001/api/status` để kiểm tra.
+3. **Mạch:** mở `firmware/` bằng VS Code + PlatformIO. Copy `include/secrets.example.h` thành `include/secrets.h`, điền WiFi, `MQTT_HOST` = IP laptop (xem bằng `ipconfig getifaddr en0`), `DEVICE_ID`. Kiểm tra chân GPIO và `FEATURE_*_ENABLED` trong `include/config.h`, rồi Build + Upload.
+4. **Web:** `npm run dev`, mở `http://localhost:5173/?backend=http://localhost:3001`. Chip góc trên đổi thành "Dữ liệu thật".
 
-export const client = mqtt.connect(BROKER, { username: '', password: '' });
+Chưa có mạch: thay bước 3 bằng `cd backend && npm run fake-esp32` (giả một ESP32 `main` có ô A1, đèn A1; phím `g` rò rỉ gas, `c` xe vào/ra, `m` có người).
 
-client.on('connect', () => client.subscribe('garage/#'));
+### Dùng bản web trên Vercel
 
-client.on('message', (topic, buf) => {
-  const data = JSON.parse(buf.toString());
-  const [, type, id, sub] = topic.split('/');
+Mở `https://<tên-app>.vercel.app/?backend=http://localhost:3001` trên chính laptop đang chạy backend.
 
-  if (type === 'env') ingestEnv({ t: Date.now(), ...data });
-  if (type === 'slot') setOccupied(id, data.occupied, data.field);
-  if (type === 'motion') onMotion(id, data.distance);
-  if (type === 'light' && sub === 'state') Object.assign(state.lights[id], data);
-  if (type === 'fan' && id === 'state') Object.assign(state.fan, data);
-  if (type === 'fire' && id === 'state') Object.assign(state.fire, { alarm: data.alarm, sirenEnabled: data.siren, buttonPressed: data.button });
-  notify();
-});
-```
+- Chrome cho phép trang HTTPS gọi `http://localhost`, có thể hỏi quyền truy cập mạng cục bộ lần đầu: bấm Cho phép.
+- Safari và địa chỉ LAN kiểu `http://192.168.x.x` bị chặn (trang HTTPS không được gọi HTTP). Khi đó dùng `npm run dev` trên laptop, hoặc đưa backend lên một địa chỉ HTTPS.
+- Không cần đặt `VITE_BACKEND_URL` trên Vercel: bản deploy giữ chế độ mô phỏng cho người khác xem, chỉ máy có `?backend=` mới dùng dữ liệu thật.
 
-### Bước 3: sửa `sendCommand()` trong `src/services/device.js`
-Gửi lệnh lên topic tương ứng ở bảng mục 3, ví dụ `client.publish('garage/cmd/fan', JSON.stringify({ on: true }))`.
+## 5. Thứ tự làm và kiểm tra
 
-### Bước 4: tắt mô phỏng
-- Trong `src/main.js`: thay `startSimulator()` bằng `import './services/mqtt.js'`.
-- Bỏ `SimBar` khỏi `src/App.js`.
-- Bỏ các đoạn tự quyết bật quạt / báo cháy trong `src/logic/environment.js` và `src/logic/fire.js`, vì ESP32 đã làm việc đó.
+1. Chạy broker + backend + `npm run fake-esp32`, mở web ở chế độ thật: thấy biểu đồ chạy, bấm quạt thấy terminal fake nhận lệnh. Bước này chưa cần mạch.
+2. Nạp firmware chỉ bật `FEATURE_ENV_ENABLED` + DHT22, thấy nhiệt độ thật trên web.
+3. Thêm MQ-2 + quạt, rồi báo cháy, rồi ô đỗ, rồi đèn.
+4. Rút điện ESP32: sau vài giây web báo "mất kết nối (MQTT Last Will)". Rút WiFi khi gas cao: ESP32 vẫn tự bật còi và quạt.
 
-## 5. Phần ESP32 (khung code Arduino)
+## 6. Lưu ý phần cứng
 
-```cpp
-#include <WiFi.h>
-#include <PubSubClient.h>
-#include <ArduinoJson.h>
-#include <DHT.h>
-
-const char* WIFI_SSID = "...";
-const char* WIFI_PASS = "...";
-const char* MQTT_HOST = "192.168.1.10";   // IP laptop chạy Mosquitto
-
-const int PIN_MQ2 = 34, PIN_DHT = 4, PIN_FAN = 26, PIN_BUZZER = 27, PIN_LED_ALARM = 25, PIN_FIRE_BTN = 33;
-const int GAS_FAN_ON = 400, GAS_FAN_OFF = 250, GAS_FIRE = 800;   // giống src/config.js
-const float TEMP_FIRE = 55;
-
-WiFiClient net;
-PubSubClient mqtt(net);
-DHT dht(PIN_DHT, DHT22);
-
-bool fanOn = false, fanAuto = true, alarmOn = false, sirenEnabled = true;
-
-void publishJson(const char* topic, JsonDocument& doc, bool retain = false) {
-  char buf[128];
-  serializeJson(doc, buf);
-  mqtt.publish(topic, buf, retain);
-}
-
-void onCommand(char* topic, byte* payload, unsigned int len) {
-  JsonDocument doc;
-  deserializeJson(doc, payload, len);
-  String t = topic;
-  if (t == "garage/cmd/fan") {
-    if (doc["mode"].is<const char*>()) fanAuto = doc["mode"] == String("auto");
-    if (doc["on"].is<bool>()) { fanAuto = false; fanOn = doc["on"]; }
-  }
-  if (t == "garage/cmd/fire" && doc["alarm"] == false) alarmOn = false;
-  if (t == "garage/cmd/siren") sirenEnabled = doc["enabled"];
-}
-
-void connectMqtt() {
-  while (!mqtt.connected()) {
-    // Last Will: nếu ESP32 mất kết nối, broker tự báo "offline" cho web
-    if (mqtt.connect("garage-main", "garage/device/main/status", 1, true, "offline")) {
-      mqtt.publish("garage/device/main/status", "online", true);
-      mqtt.subscribe("garage/cmd/#");
-    } else delay(2000);
-  }
-}
-
-void setup() {
-  pinMode(PIN_FAN, OUTPUT); pinMode(PIN_BUZZER, OUTPUT); pinMode(PIN_LED_ALARM, OUTPUT);
-  pinMode(PIN_FIRE_BTN, INPUT_PULLUP);
-  dht.begin();
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  while (WiFi.status() != WL_CONNECTED) delay(500);
-  mqtt.setServer(MQTT_HOST, 1883);
-  mqtt.setCallback(onCommand);
-}
-
-unsigned long lastEnv = 0;
-
-void loop() {
-  if (!mqtt.connected()) connectMqtt();
-  mqtt.loop();
-
-  if (millis() - lastEnv > 2000) {
-    lastEnv = millis();
-    float temp = dht.readTemperature(), hum = dht.readHumidity();
-    int gas = map(analogRead(PIN_MQ2), 0, 4095, 0, 1000);   // TODO: hiệu chỉnh MQ-2 ra ppm thật
-
-    // Logic an toàn chạy ngay trên ESP32
-    if (fanAuto) { if (gas >= GAS_FAN_ON) fanOn = true; else if (gas < GAS_FAN_OFF) fanOn = false; }
-    if (gas >= GAS_FIRE || temp >= TEMP_FIRE) alarmOn = true;
-
-    JsonDocument env; env["temp"] = temp; env["hum"] = hum; env["gas"] = gas;
-    publishJson("garage/env", env);
-  }
-
-  if (digitalRead(PIN_FIRE_BTN) == LOW) alarmOn = true;
-
-  digitalWrite(PIN_FAN, fanOn);
-  digitalWrite(PIN_LED_ALARM, alarmOn && (millis() / 300) % 2);
-  digitalWrite(PIN_BUZZER, alarmOn && sirenEnabled);
-  // TODO: chỉ publish garage/fan/state và garage/fire/state khi trạng thái thay đổi
-}
-```
-
-Phần ô đỗ và đèn làm tương tự: đọc cảm biến Hall/từ trường và HC-SR04, rồi publish lên `garage/slot/<mã>` và `garage/motion/<mã>`.
-
-## 6. Chạy kết hợp: vài ô thật, phần còn lại mô phỏng
-
-Với mô hình chỉ có vài cảm biến, có thể giữ mô phỏng cho các ô chưa có phần cứng:
-
-- Trong `src/config.js`, thêm danh sách ô có cảm biến thật, ví dụ `REAL_SLOTS = ['A1', 'A2']`.
-- Trong `src/services/simulator.js`, bỏ qua các ô nằm trong `REAL_SLOTS` khi mô phỏng xe vào/ra và chuyển động.
-
-Như vậy lúc demo, sơ đồ vẫn đủ 20 ô sinh động, còn 2 ô thật phản ứng đúng khi đặt xe mô hình vào.
-
-## 7. Thứ tự làm gợi ý
-
-1. Cài Mosquitto trên laptop, bật cổng WebSocket 9001. Dùng MQTTX (app desktop) để gửi tay vài tin nhắn thử theo bảng mục 3.
-2. Nối web với broker (mục 4). Gửi tay từ MQTTX và xem dashboard có đổi theo không. Bước này **chưa cần ESP32**.
-3. Nạp code ESP32 với một cảm biến dễ trước, ví dụ DHT22, để thấy biểu đồ nhiệt độ chạy bằng dữ liệu thật.
-4. Thêm lần lượt MQ-2 + quạt, rồi báo cháy, rồi ô đỗ, rồi đèn.
-5. Thử rút WiFi của ESP32 để kiểm tra web có hiện "mất kết nối" và ESP32 có còn tự bật quạt, báo cháy không.
-
-### Cấu hình Mosquitto tối thiểu (`mosquitto.conf`)
-```
-listener 1883
-listener 9001
-protocol websockets
-allow_anonymous true
-```
-`allow_anonymous true` chỉ dùng khi demo trong mạng LAN. Khi đưa lên mạng ngoài phải đặt mật khẩu.
+- **MQ-2** (`env_feature.cpp`): cần làm nóng 1–2 phút sau khi cấp nguồn. Hàm `readGasPpm()` đang quy đổi tuyến tính ADC -> 0..1000, cần hiệu chỉnh theo điện trở chuẩn R0 ngoài không khí sạch nếu muốn ra ppm thật.
+- **Quạt** (`fan_feature.cpp`): điều khiển qua module relay hoặc MOSFET, không cấp nguồn quạt trực tiếp từ chân GPIO.
+- **Hall A3144** (`parking_feature.cpp`): kéo xuống LOW khi có nam châm, dùng `INPUT_PULLUP`.
+- **HC-SR04** (`lighting_feature.cpp`): chân Echo ra 5V, nên qua cầu chia áp xuống 3.3V trước khi vào ESP32.
+- Mosquitto `allow_anonymous true` chỉ dùng trong mạng LAN khi demo.

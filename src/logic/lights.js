@@ -57,3 +57,12 @@ export function setAllLights(mode, on = false) {
   sendCommand({ light: 'all', mode, on });
   addLog('light', 'on', 'lightbulb', mode === 'auto' ? 'Toàn bộ đèn chuyển sang tự động' : `Đã ${on ? 'bật' : 'tắt'} toàn bộ đèn bằng tay`);
 }
+
+// Chế độ thật: ESP32 báo trạng thái đèn { on, mode } (topic garage/light/<id>/state)
+export function applyLightState(id, { on, mode }) {
+  const L = state.lights[id];
+  if (!L) return;
+  if (typeof on === 'boolean') L.on = on;
+  if (mode === 'auto' || mode === 'manual') L.mode = mode;
+  notify();
+}

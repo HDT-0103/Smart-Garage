@@ -1,5 +1,5 @@
-// Bộ mô phỏng thay cho phần cứng. Khi nối ESP32 thật, bỏ startSimulator() trong main.js
-// và gọi các hàm logic từ dữ liệu thiết bị (xem src/services/device.js).
+// Bộ mô phỏng thay cho phần cứng, chỉ chạy khi web chưa nối backend (LIVE = false, xem src/config.js).
+// Chế độ thật dùng src/services/backend.js thay cho file này.
 import { state, notify, latest, isFree, deviceOfRow } from '../store.js';
 import { SLOT_IDS, LANES, DEVICES, T } from '../config.js';
 import { now, rnd, pick } from '../utils/format.js';

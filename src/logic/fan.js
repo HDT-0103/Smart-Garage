@@ -3,9 +3,9 @@ import { now } from '../utils/format.js';
 import { sendCommand } from '../services/device.js';
 import { addLog } from './log.js';
 
-export function setFan(on, reason) {
+// Ghi nhận quạt bật/tắt để tính thời gian chạy và lượng gas đã hút
+function markFan(on) {
   const F = state.fan;
-  if (F.on === on) return;
   if (on) {
     F.startedAt = now();
     F.peakGas = latest('gas');
@@ -14,8 +14,26 @@ export function setFan(on, reason) {
     F.startedAt = null;
   }
   F.on = on;
+}
+
+export function setFan(on, reason) {
+  if (state.fan.on === on) return;
+  markFan(on);
   sendCommand({ fan: on });
   addLog('fan', on ? 'on' : '', 'fan', reason);
+}
+
+// Chế độ thật: ESP32 báo trạng thái quạt { on, mode } (topic garage/fan/state)
+export function applyFanState({ on, mode }, { quiet = false } = {}) {
+  const F = state.fan;
+  if (mode === 'auto' || mode === 'manual') F.mode = mode;
+  if (typeof on === 'boolean' && on !== F.on) {
+    markFan(on);
+    if (!quiet) addLog('fan', on ? 'on' : '', 'fan', on
+      ? `Quạt đang chạy (${F.mode === 'auto' ? `ESP32 tự bật, gas ${latest('gas') ?? '--'} ppm` : 'chỉnh tay'})`
+      : `Quạt đã tắt${F.mode === 'auto' ? ' (ESP32 tự tắt)' : ''}`);
+  }
+  notify();
 }
 
 export function setFanMode(mode) {

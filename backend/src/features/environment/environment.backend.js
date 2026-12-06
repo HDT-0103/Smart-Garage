@@ -1,0 +1,56 @@
+/**
+ * TÍNH NĂNG 3a: THEO DÕI MÔI TRƯỜNG - NHIỆT ĐỘ, ĐỘ ẨM, KHÍ GAS (ENVIRONMENT)
+ * - Nhận dữ liệu từ DHT22 + MQ-2 qua topic: garage/env
+ * - Payload mẫu: { "temp": 30.4, "hum": 66, "gas": 182 }
+ */
+import { THRESHOLDS } from '../../config/thresholds.js';
+import { saveEnvReading } from '../../storage/history.js';
+
+const envHistory = [];
+const MAX_HISTORY = 120;
+
+/**
+ * Lưu số liệu môi trường (bộ nhớ + database) và đánh giá mức độ an toàn.
+ */
+export function handleEnvMessage(data) {
+  if (typeof data?.temp !== 'number' || typeof data?.hum !== 'number' || typeof data?.gas !== 'number') {
+    return null;
+  }
+
+  const reading = {
+    t: Date.now(),
+    temp: data.temp,
+    hum: data.hum,
+    gas: data.gas,
+  };
+
+  envHistory.push(reading);
+  if (envHistory.length > MAX_HISTORY) envHistory.shift();
+  saveEnvReading(reading); // bảng env_readings, tối đa 1 bản ghi mỗi ENV_SAVE_INTERVAL_MS
+
+  const warnings = [];
+  if (reading.gas >= THRESHOLDS.gasFire) warnings.push(`GAS NGUY HIỂM (${reading.gas} ppm)`);
+  else if (reading.gas >= THRESHOLDS.gasFanOn) warnings.push(`Gas cao (${reading.gas} ppm)`);
+
+  if (reading.temp >= THRESHOLDS.tempFire) warnings.push(`NHIỆT ĐỘ CHÁY (${reading.temp}°C)`);
+  else if (reading.temp >= THRESHOLDS.tempWarn) warnings.push(`Nhiệt độ cao (${reading.temp}°C)`);
+
+  if (warnings.length > 0) {
+    console.warn(`[ENV] Cảnh báo: ${warnings.join(' | ')}`);
+  }
+
+  return { reading, warnings };
+}
+
+/** Nạp lại lịch sử từ database khi backend vừa khởi động, để biểu đồ trên web không bị trống. */
+export function restoreEnvHistory(readings) {
+  envHistory.splice(0, envHistory.length, ...readings.slice(-MAX_HISTORY));
+}
+
+export function getEnvironmentState() {
+  return {
+    latest: envHistory[envHistory.length - 1] ?? null,
+    historyCount: envHistory.length,
+    history: envHistory,
+  };
+}

@@ -2,7 +2,7 @@
 import { html, $, setHTML, setText } from '../../utils/dom.js';
 import { latest, isEnvOnline, envUpdatedAt } from '../../store.js';
 import { T } from '../../config.js';
-import { fmtDec, fmtTime } from '../../utils/format.js';
+import { fmtDec, fmtTime, fmtInt } from '../../utils/format.js';
 import { envTags } from '../../components/ui/controls.js';
 import { createSparkline } from '../../components/ui/Sparkline.js';
 
@@ -13,10 +13,10 @@ const METRICS = [
     value: v => `${fmtDec(v)}<small>°C</small>`, chart: () => ({ unit: '°C', dec: 1, pad: 1.5 }) },
   { key: 'hum', title: 'Độ ẩm', icon: 'drop',
     sub: () => `Khoảng dễ chịu ${T.humLow} - ${T.humHigh}%`,
-    value: v => `${Math.round(v)}<small>%</small>`, chart: () => ({ unit: '%', pad: 4 }) },
+    value: v => `${fmtInt(v)}<small>%</small>`, chart: () => ({ unit: '%', pad: 4 }) },
   { key: 'gas', title: 'Khí gas', icon: 'cloud-warning',
     sub: () => `Quạt bật từ ${T.gasFanOn} · báo cháy từ ${T.gasFire} ppm`,
-    value: v => `${v}<small>ppm</small>`,
+    value: v => `${fmtInt(v)}<small>ppm</small>`,
     chart: () => ({ unit: 'ppm', pad: 40, floor: 0, threshold: T.gasFanOn, thLabel: `Bật quạt ${T.gasFanOn}` }) },
 ];
 

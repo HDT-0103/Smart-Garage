@@ -8,6 +8,7 @@
 .chip.dev i{color:var(--good)}
 .chip.dev.bad{background:var(--crit-soft);border-color:color-mix(in srgb,var(--crit) 30%,transparent);color:var(--crit)}
 .chip.dev.bad i{color:var(--crit)}
+.chip.source.bad{background:var(--crit-soft);border-color:color-mix(in srgb,var(--crit) 30%,transparent);color:var(--crit)}
 .icon-btn{width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:17px;color:var(--text-2)}
 .icon-btn:hover{color:var(--text)}
 .icon-btn.active,.chip.dev.active{background:var(--text);color:var(--bg);border-color:transparent}
