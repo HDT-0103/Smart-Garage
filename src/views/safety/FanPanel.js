@@ -39,7 +39,7 @@ export function createFanPanel() {
   function update(state) {
     const F = state.fan, gas = latest('gas'), online = isEnvOnline();
     const run = F.on ? now() - F.startedAt : 0;
-    setText(k('sub'), `Tự chạy khi gas từ ${T.gasFanOn} ppm, tự tắt dưới ${T.gasFanOff} ppm`);
+    setText(k('sub'), `Tự chạy khi MQ-2 hoặc MQ-135 từ ${T.gasFanOn}, tự tắt khi cả hai ≤ ${T.gasFanOff} (ADC)`);
     setHTML(k('tag'), !online ? lostTag() : F.on ? tag('on', 'fan', 'Đang chạy') : tag('idle', 'pause', 'Đang nghỉ'));
     setMode(F.mode);
     k('switch').setAttribute('aria-checked', F.on);
@@ -48,8 +48,8 @@ export function createFanPanel() {
     setText(k('hint'), online ? 'Bấm sẽ chuyển sang chỉnh tay' : 'Mất kết nối ESP32 trung tâm, không gửi được lệnh');
     setText(k('run'), F.on ? fmtDur(run) : 'Không chạy');
     setText(k('today'), fmtDur(F.todayMs + run));
-    setText(k('peak'), F.on && F.peakGas ? `${F.peakGas} ppm` : '--');
-    setText(k('drop'), F.on && F.peakGas ? `${Math.max(0, F.peakGas - gas)} ppm` : '--');
+    setText(k('peak'), F.on && F.peakGas ? `${F.peakGas} ADC` : '--');
+    setText(k('drop'), F.on && F.peakGas ? `${Math.max(0, F.peakGas - gas)} ADC` : '--');
   }
 
   return { el, update };

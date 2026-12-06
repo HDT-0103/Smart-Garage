@@ -74,7 +74,7 @@ export function startAlerts() {
     const offline = offlineDevices();
 
     if (alarm && !prev.alarm) push('Báo cháy trong hầm xe', state.fire.cause, 'fire');
-    if (gasHigh && !prev.gasHigh && !alarm) push('Khí gas cao', `Nồng độ đang ở ${gas} ppm`, 'gas');
+    if (gasHigh && !prev.gasHigh && !alarm) push('Khí gas cao', `MQ-2 đang ở ${gas}`, 'gas');
     offline.forEach(d => { if (!prev.offline.has(d.id)) push('Thiết bị mất kết nối', `${d.name} không còn gửi dữ liệu`, `dev-${d.id}`); });
 
     prev = { alarm, gasHigh, offline: new Set(offline.map(d => d.id)) };

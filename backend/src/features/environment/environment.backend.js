@@ -1,7 +1,7 @@
 /**
- * TÍNH NĂNG 3a: THEO DÕI MÔI TRƯỜNG - NHIỆT ĐỘ, ĐỘ ẨM, KHÍ GAS (ENVIRONMENT)
- * - Nhận dữ liệu từ DHT22 + MQ-2 qua topic: garage/env
- * - Payload mẫu: { "temp": 30.4, "hum": 66, "gas": 182 }
+ * TÍNH NĂNG 3a: THEO DÕI MÔI TRƯỜNG - NHIỆT ĐỘ, ĐỘ ẨM, KHÍ GAS, CHẤT LƯỢNG KHÔNG KHÍ (ENVIRONMENT)
+ * - Nhận dữ liệu từ DHT11 + MQ-2 + MQ-135 qua topic: garage/env
+ * - Payload mẫu: { "temp": 30.4, "hum": 66, "gas": 850, "air": 920 }  (gas, air: ADC 0..4095)
  */
 import { THRESHOLDS } from '../../config/thresholds.js';
 import { saveEnvReading } from '../../storage/history.js';
@@ -22,6 +22,7 @@ export function handleEnvMessage(data) {
     temp: data.temp,
     hum: data.hum,
     gas: data.gas,
+    air: typeof data.air === 'number' ? data.air : null, // MQ-135, có thể thiếu nếu mạch không gắn
   };
 
   envHistory.push(reading);
@@ -29,8 +30,9 @@ export function handleEnvMessage(data) {
   saveEnvReading(reading); // bảng env_readings, tối đa 1 bản ghi mỗi ENV_SAVE_INTERVAL_MS
 
   const warnings = [];
-  if (reading.gas >= THRESHOLDS.gasFire) warnings.push(`GAS NGUY HIỂM (${reading.gas} ppm)`);
-  else if (reading.gas >= THRESHOLDS.gasFanOn) warnings.push(`Gas cao (${reading.gas} ppm)`);
+  if (reading.gas >= THRESHOLDS.gasFire) warnings.push(`GAS NGUY HIỂM (MQ-2 ${reading.gas})`);
+  else if (reading.gas >= THRESHOLDS.gasFanOn) warnings.push(`Gas cao (MQ-2 ${reading.gas})`);
+  if (reading.air !== null && reading.air >= THRESHOLDS.airFanOn) warnings.push(`Không khí kém (MQ-135 ${reading.air})`);
 
   if (reading.temp >= THRESHOLDS.tempFire) warnings.push(`NHIỆT ĐỘ CHÁY (${reading.temp}°C)`);
   else if (reading.temp >= THRESHOLDS.tempWarn) warnings.push(`Nhiệt độ cao (${reading.temp}°C)`);

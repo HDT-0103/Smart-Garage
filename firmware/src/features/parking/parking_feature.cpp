@@ -30,7 +30,7 @@ static void publishSlotState(const ParkingSlotPin& slot) {
 
 void parkingInit() {
   for (auto& slot : slots) {
-    pinMode(slot.pin, INPUT_PULLUP);
+    pinMode(slot.pin, INPUT); // module Grove có sẵn điện trở kéo lên
   }
 }
 
@@ -40,8 +40,7 @@ void parkingLoop() {
   lastParkingCheck = now;
 
   for (auto& slot : slots) {
-    // Cảm biến Hall A3144 kéo xuống LOW khi có nam châm (xe đỗ)
-    // TODO: Nếu dùng QMC5883L (I2C), thay dòng dưới bằng hàm đọc từ trường > ngưỡng
+    // Grove Hall xuống LOW khi có nam châm (xe đỗ). Nếu module ngược mức, đổi LOW thành HIGH.
     bool detected = (digitalRead(slot.pin) == LOW);
 
     if (!slot.initialized || detected != slot.occupied) {

@@ -16,15 +16,18 @@ export const DEVICES = [
 
 // Ngưỡng và thông số hệ thống.
 // Các giá trị đánh dấu (*) chỉnh được trong tab Cài đặt (src/settings.js ghi đè lúc chạy).
+// gas (MQ-2) và air (MQ-135) là giá trị ADC thô 0..4095 của ESP32, không phải ppm.
 export const T = {
-  gasFanOn: 400,       // (*) ppm, quạt tự bật
-  gasFanOff: 250,      // (*) ppm, quạt tự tắt
-  gasFire: 800,        // (*) ppm, báo cháy
+  gasFanOn: 1600,      // (*) MQ-2 từ mức này: quạt tự bật
+  airFanOn: 1600,      // (*) MQ-135 từ mức này: quạt tự bật
+  gasFanOff: 1200,     // (*) quạt tự tắt khi MQ-2 <= mức này VÀ MQ-135 <= airFanOff
+  airFanOff: 1200,     // (*)
+  gasFire: 2800,       // (*) MQ-2 từ mức này: báo cháy
   tempFire: 55,        // (*) °C, báo cháy
   tempWarn: 40,        // (*) °C, cảnh báo
   humLow: 40,          // (*) %
   humHigh: 75,         // (*) %
-  lightDistCm: 150,    // cảm biến siêu âm thấy vật gần hơn mức này thì tính là có chuyển động
+  lightDistCm: 150,    // cảm biến siêu âm thấy vật trong 2..150 cm thì tính là có chuyển động
   lightHoldMs: 8000,   // (*) đèn tự động giữ sáng sau lần phát hiện cuối
   staleMs: 6000,       // thiết bị im lặng quá lâu thì coi là mất kết nối
   fieldEmpty: 48,      // µT, cảm biến từ trường khi ô trống

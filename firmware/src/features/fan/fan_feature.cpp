@@ -18,23 +18,24 @@ static void publishFanState() {
 }
 
 void fanInit() {
-  pinMode(PIN_FAN_RELAY, OUTPUT);
-  digitalWrite(PIN_FAN_RELAY, LOW);
+  pinMode(PIN_FAN, OUTPUT);
+  digitalWrite(PIN_FAN, LOW);
 }
 
 void fanLoop() {
   if (fanAuto) {
     int gas = envGetGas();
+    int air = envGetAir();
     bool fire = fireIsAlarmOn();
 
-    if (!fanOn && (fire || gas >= GAS_FAN_ON)) {
+    if (!fanOn && (fire || gas >= GAS_FAN_ON || air >= AIR_FAN_ON)) {
       fanOn = true;
-    } else if (fanOn && !fire && gas < GAS_FAN_OFF) {
+    } else if (fanOn && !fire && gas <= GAS_FAN_OFF && air <= AIR_FAN_OFF) {
       fanOn = false;
     }
   }
 
-  digitalWrite(PIN_FAN_RELAY, fanOn ? HIGH : LOW);
+  digitalWrite(PIN_FAN, fanOn ? HIGH : LOW);
 
   if (fanOn != prevFanOn || fanAuto != prevFanAuto) {
     prevFanOn = fanOn;

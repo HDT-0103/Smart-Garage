@@ -6,12 +6,12 @@ export const TOPICS = {
   subscribeAll: 'garage/#',
 
   // ESP32 -> Backend
-  env: 'garage/env',                                  // { temp, hum, gas }
+  env: 'garage/env',                                  // { temp, hum, gas, air }  gas/air: ADC 0..4095
   slot: id => `garage/slot/${id}`,                    // { occupied, field }
   motion: id => `garage/motion/${id}`,                // { distance }
   lightState: id => `garage/light/${id}/state`,       // { on, mode }
   fanState: 'garage/fan/state',                       // { on, mode }
-  fireState: 'garage/fire/state',                     // { alarm, cause, siren, button, suppressed }
+  fireState: 'garage/fire/state',                     // { alarm, cause: gas|temp|button|ir, siren, button, suppressed }
   deviceStatus: id => `garage/device/${id}/status`,   // "online" | "offline" (Last Will)
 
   // Backend -> ESP32

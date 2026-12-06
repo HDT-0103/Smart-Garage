@@ -1,4 +1,4 @@
-// Ba panel môi trường: nhiệt độ, độ ẩm, khí gas, mỗi panel có biểu đồ 2 phút
+// Bốn panel môi trường: nhiệt độ, độ ẩm (DHT11), khí gas (MQ-2), không khí (MQ-135), mỗi panel có biểu đồ 2 phút
 import { html, $, setHTML, setText } from '../../utils/dom.js';
 import { latest, isEnvOnline, envUpdatedAt } from '../../store.js';
 import { T } from '../../config.js';
@@ -14,16 +14,20 @@ const METRICS = [
   { key: 'hum', title: 'Độ ẩm', icon: 'drop',
     sub: () => `Khoảng dễ chịu ${T.humLow} - ${T.humHigh}%`,
     value: v => `${fmtInt(v)}<small>%</small>`, chart: () => ({ unit: '%', pad: 4 }) },
-  { key: 'gas', title: 'Khí gas', icon: 'cloud-warning',
-    sub: () => `Quạt bật từ ${T.gasFanOn} · báo cháy từ ${T.gasFire} ppm`,
-    value: v => `${fmtInt(v)}<small>ppm</small>`,
-    chart: () => ({ unit: 'ppm', pad: 40, floor: 0, threshold: T.gasFanOn, thLabel: `Bật quạt ${T.gasFanOn}` }) },
+  { key: 'gas', title: 'Khí gas (MQ-2)', icon: 'cloud-warning',
+    sub: () => `ADC 0-4095 · quạt bật từ ${T.gasFanOn} · báo cháy từ ${T.gasFire}`,
+    value: v => `${fmtInt(v)}<small>ADC</small>`,
+    chart: () => ({ unit: 'ADC', pad: 100, floor: 0, threshold: T.gasFanOn, thLabel: `Bật quạt ${T.gasFanOn}` }) },
+  { key: 'air', title: 'Không khí (MQ-135)', icon: 'wind',
+    sub: () => `ADC 0-4095 · quạt bật từ ${T.airFanOn}`,
+    value: v => `${fmtInt(v)}<small>ADC</small>`,
+    chart: () => ({ unit: 'ADC', pad: 100, floor: 0, threshold: T.airFanOn, thLabel: `Bật quạt ${T.airFanOn}` }) },
 ];
 
 export function createEnvPanels() {
   const panels = METRICS.map(m => {
     const el = html(`
-      <section class="panel s4">
+      <section class="panel s3">
         <div class="ph-head">
           <div class="ph-ico"><i class="ph ph-${m.icon}"></i></div>
           <div><h2>${m.title}</h2><div class="sub"></div></div>

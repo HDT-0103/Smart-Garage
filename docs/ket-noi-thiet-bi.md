@@ -25,16 +25,43 @@
 
 Ở chế độ thật, `src/logic/environment.js` không tự quyết bật quạt hay báo cháy nữa, chỉ hiển thị những gì ESP32 gửi lên.
 
-## 2. Linh kiện gợi ý (theo file Excel ý tưởng)
+## 2. Linh kiện và chân GPIO (ESP32 DevKit V1, nhóm 16)
 
-| Chức năng | Linh kiện | Ghi chú |
+Khai báo trong `firmware/include/config.h`.
+
+| Linh kiện | GPIO | Loại | Mức tín hiệu | Dùng cho |
+|---|---|---|---|---|
+| Grove Hall ô 1 | 16 | Vào số | LOW = có nam châm (có xe) | Ô đỗ A1 |
+| Grove Hall ô 2 | 17 | Vào số | LOW = có xe | Ô đỗ A2 |
+| Grove Ultrasonic | 18 | Một chân SIG, vừa ra vừa vào | | Đo khoảng cách, bật đèn |
+| LED vàng | 25 | Ra | HIGH = sáng | Chiếu sáng tự động |
+| MQ-135 | 34 | Analog (ADC1) | 0..4095 | Chất lượng không khí, quạt |
+| MQ-2 | 35 | Analog (ADC1) | 0..4095 | Khí gas, quạt, báo cháy |
+| DHT11 | 4 | Giao thức riêng (thư viện DHT) | | Nhiệt độ, độ ẩm, báo cháy |
+| IR tránh vật cản | 19 | Vào số | LOW = phát hiện | Mô phỏng phát hiện lửa |
+| Nút nhấn Grove | 23 | Vào số | HIGH = nhấn | Nút báo cháy khẩn cấp |
+| LED đỏ | 26 | Ra | nháy 500 ms | Báo cháy |
+| Còi (buzzer) | 27 | Ra | HIGH = kêu | Báo cháy |
+| Quạt (qua transistor) | 14 | Ra | HIGH = chạy | Hút khí |
+
+- GPIO 34, 35 là chân chỉ đọc thuộc ADC1. ADC2 (GPIO 0, 2, 4, 12-15, 25-27) không đọc analog được khi WiFi đang bật, nên MQ phải nằm ở ADC1.
+- IR tránh vật cản không phải cảm biến lửa chuyên dụng, chỉ dùng để mô phỏng điều kiện báo cháy.
+- Dashboard vẽ 20 ô, nhưng mô hình chỉ có 2 ô thật (A1, A2) và 1 vùng đèn (A1). Ở chế độ dữ liệu thật, các ô khác để trống.
+
+### Ngưỡng
+
+| Ngưỡng | Giá trị | Ý nghĩa |
 |---|---|---|
-| Phát hiện xe ở ô đỗ | Cảm biến từ trường QMC5883L, hoặc cảm biến Hall A3144 + nam châm trên xe mô hình | QMC5883L có địa chỉ I2C cố định, muốn dùng nhiều con phải thêm mạch TCA9548A. Với mô hình thì A3144 rẻ và dễ hơn. |
-| Đèn tự động | Cảm biến siêu âm HC-SR04 + LED | 20 cái HC-SR04 thì quá nhiều chân. Nên đặt 1 cảm biến cho mỗi đoạn lối đi, hoặc dùng cảm biến PIR. |
-| Báo cháy | MQ-2 (gas), DHT22 (nhiệt độ, độ ẩm), còi buzzer, LED đỏ, nút nhấn | MQ-2 cần làm nóng khoảng 1–2 phút trước khi đo đúng, và phải hiệu chỉnh lại ngưỡng ppm. |
-| Hút khí độc | Quạt 5V/12V + module relay hoặc MOSFET | Không cấp nguồn quạt trực tiếp từ chân ESP32. |
+| `GAS_FAN_ON`, `AIR_FAN_ON` | 1600 | MQ-2 **hoặc** MQ-135 từ mức này: bật quạt |
+| `GAS_FAN_OFF`, `AIR_FAN_OFF` | 1200 | MQ-2 **và** MQ-135 đều <= mức này: tắt quạt (độ trễ ngưỡng) |
+| `GAS_FIRE` | 2800 | MQ-2 từ mức này: báo cháy |
+| `TEMP_FIRE` | 55 °C | Nhiệt độ hợp lệ từ mức này: báo cháy |
+| `LIGHT_MIN_CM`..`LIGHT_DIST_CM` | 2..150 cm | Có vật trong khoảng này: bật đèn |
+| `LIGHT_HOLD_MS` | 8000 ms | Giữ đèn 8 giây sau lần phát hiện cuối |
 
-**Mô hình đồ án không cần đủ 20 cảm biến.** Có thể làm thật 2–4 ô, các ô còn lại vẫn chạy mô phỏng (các ô còn lại để trống trên dashboard).
+Giá trị MQ là số ADC thô, **không phải ppm**. Đây là ngưỡng thử nghiệm cho mô hình, chưa hiệu chuẩn theo nồng độ khí thật.
+
+Báo cháy kích hoạt khi một trong các điều kiện đúng: IR phát hiện, nút nhấn, MQ-2 >= 2800, nhiệt độ >= 55 °C. Đã báo thì giữ nguyên kể cả khi chỉ số giảm, cho tới khi tắt từ web bằng mã PIN.
 
 ## 3. MQTT topic
 
@@ -44,7 +71,7 @@ Dữ liệu gửi dạng JSON, mọi topic bắt đầu bằng `garage/`. Danh s
 
 | Topic | Ví dụ payload | Khi nào | Retain |
 |---|---|---|---|
-| `garage/env` | `{"temp":30.4,"hum":66,"gas":182}` | 2 giây | |
+| `garage/env` | `{"temp":30.4,"hum":66,"gas":850,"air":920}` (gas, air: ADC) | 2 giây | |
 | `garage/slot/A1` | `{"occupied":true,"field":135}` | Khi đổi trạng thái | có |
 | `garage/motion/A1` | `{"distance":85}` | Mỗi lần đo (1 giây) | |
 | `garage/light/A1/state` | `{"on":true,"mode":"auto"}` | Khi đổi trạng thái | có |
@@ -52,7 +79,7 @@ Dữ liệu gửi dạng JSON, mọi topic bắt đầu bằng `garage/`. Danh s
 | `garage/fire/state` | `{"alarm":true,"cause":"gas","siren":true,"button":false,"suppressed":false}` | Khi đổi trạng thái | có |
 | `garage/device/<id>/status` | `online` / `offline` | Khi kết nối; `offline` do broker gửi (Last Will) | có |
 
-`cause` là `gas`, `temp` hoặc `button`. `suppressed = true` nghĩa là đã tắt từ web nhưng chỉ số vẫn cao.
+`cause` là `gas`, `temp`, `button` hoặc `ir`. `suppressed = true` nghĩa là đã tắt từ web nhưng chỉ số vẫn cao.
 
 ### Backend gửi xuống
 
@@ -85,7 +112,7 @@ Thử lệnh bằng curl: `curl -X POST localhost:3001/api/cmd/fan -H 'Content-T
 3. **Mạch:** mở `firmware/` bằng VS Code + PlatformIO. Copy `include/secrets.example.h` thành `include/secrets.h`, điền WiFi, `MQTT_HOST` = IP laptop (xem bằng `ipconfig getifaddr en0`), `DEVICE_ID`. Kiểm tra chân GPIO và `FEATURE_*_ENABLED` trong `include/config.h`, rồi Build + Upload.
 4. **Web:** `npm run dev`, mở `http://localhost:5173/?backend=http://localhost:3001`. Chip góc trên đổi thành "Dữ liệu thật".
 
-Chưa có mạch: thay bước 3 bằng `cd backend && npm run fake-esp32` (giả một ESP32 `main` có ô A1, đèn A1; phím `g` rò rỉ gas, `c` xe vào/ra, `m` có người).
+Chưa có mạch: thay bước 3 bằng `cd backend && npm run fake-esp32` (giả một ESP32 `main` có ô A1, đèn A1; phím `g` rò rỉ gas, `i` IR phát hiện lửa, `b` nút báo cháy, `c` xe vào/ra, `m` có người).
 
 ### Dùng bản web trên Vercel
 
@@ -98,14 +125,15 @@ Mở `https://<tên-app>.vercel.app/?backend=http://localhost:3001` trên chính
 ## 5. Thứ tự làm và kiểm tra
 
 1. Chạy broker + backend + `npm run fake-esp32`, mở web ở chế độ thật: thấy biểu đồ chạy, bấm quạt thấy terminal fake nhận lệnh. Bước này chưa cần mạch.
-2. Nạp firmware chỉ bật `FEATURE_ENV_ENABLED` + DHT22, thấy nhiệt độ thật trên web.
-3. Thêm MQ-2 + quạt, rồi báo cháy, rồi ô đỗ, rồi đèn.
+2. Nạp firmware chỉ bật `FEATURE_ENV_ENABLED` + DHT11, thấy nhiệt độ thật trên web.
+3. Thêm MQ-2, MQ-135 + quạt, rồi báo cháy (IR, nút), rồi ô đỗ, rồi đèn.
 4. Rút điện ESP32: sau vài giây web báo "mất kết nối (MQTT Last Will)". Rút WiFi khi gas cao: ESP32 vẫn tự bật còi và quạt.
 
 ## 6. Lưu ý phần cứng
 
-- **MQ-2** (`env_feature.cpp`): cần làm nóng 1–2 phút sau khi cấp nguồn. Hàm `readGasPpm()` đang quy đổi tuyến tính ADC -> 0..1000, cần hiệu chỉnh theo điện trở chuẩn R0 ngoài không khí sạch nếu muốn ra ppm thật.
-- **Quạt** (`fan_feature.cpp`): điều khiển qua module relay hoặc MOSFET, không cấp nguồn quạt trực tiếp từ chân GPIO.
-- **Hall A3144** (`parking_feature.cpp`): kéo xuống LOW khi có nam châm, dùng `INPUT_PULLUP`.
-- **HC-SR04** (`lighting_feature.cpp`): chân Echo ra 5V, nên qua cầu chia áp xuống 3.3V trước khi vào ESP32.
+- **MQ-2, MQ-135** (`env_feature.cpp`): cần làm nóng 1–2 phút sau khi cấp nguồn. Module cấp 5V thì chân AO có thể lên tới 5V, phải qua cầu chia áp xuống dưới 3.3V trước khi vào GPIO 34/35.
+- **Quạt** (`fan_feature.cpp`): GPIO 14 điều khiển transistor, quạt lấy nguồn riêng, không cấp trực tiếp từ chân GPIO. Nên có diode chống dòng ngược song song với quạt.
+- **Grove Hall** (`parking_feature.cpp`): xuống LOW khi có nam châm. Nếu module thực tế ngược mức thì đổi `LOW` thành `HIGH` trong `parkingLoop()`. Kiểm tra cực nam châm.
+- **Grove Ultrasonic** (`lighting_feature.cpp`): một chân SIG, code chuyển chân giữa OUTPUT (phát xung) và INPUT (nhận). Cấp 5V thì tín hiệu SIG cũng là 5V, nên dùng mạch chuyển mức hoặc cấp 3.3V nếu module chạy được.
+- **LED**: luôn có điện trở hạn dòng (220–330 Ω).
 - Mosquitto `allow_anonymous true` chỉ dùng trong mạng LAN khi demo.

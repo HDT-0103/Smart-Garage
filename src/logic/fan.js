@@ -30,7 +30,7 @@ export function applyFanState({ on, mode }, { quiet = false } = {}) {
   if (typeof on === 'boolean' && on !== F.on) {
     markFan(on);
     if (!quiet) addLog('fan', on ? 'on' : '', 'fan', on
-      ? `Quạt đang chạy (${F.mode === 'auto' ? `ESP32 tự bật, gas ${latest('gas') ?? '--'} ppm` : 'chỉnh tay'})`
+      ? `Quạt đang chạy (${F.mode === 'auto' ? `ESP32 tự bật, MQ-2 ${latest('gas') ?? '--'} · MQ-135 ${latest('air') ?? '--'}` : 'chỉnh tay'})`
       : `Quạt đã tắt${F.mode === 'auto' ? ' (ESP32 tự tắt)' : ''}`);
   }
   notify();

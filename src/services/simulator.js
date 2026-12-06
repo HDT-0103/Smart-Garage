@@ -39,25 +39,29 @@ export function simReconnect(id) {
 /* ---------- Môi trường ---------- */
 function seedHistory() {
   const t0 = now() - T.historyLen * T.envMs;
-  let temp = 29.2, hum = 66, gas = 170;
+  let temp = 29.2, hum = 66, gas = 850, air = 920; // gas, air: ADC 0..4095
   for (let i = 0; i < T.historyLen; i++) {
-    temp += rnd(-.15, .15); hum += rnd(-.6, .6); gas += rnd(-12, 12) + (165 - gas) * .1;
+    temp += rnd(-.15, .15); hum += rnd(-.6, .6); gas += rnd(-30, 30) + (850 - gas) * .1; air += rnd(-30, 30) + (920 - air) * .1;
     const t = t0 + i * T.envMs;
     state.env.temp.push({ t, v: +temp.toFixed(1) });
     state.env.hum.push({ t, v: +hum.toFixed(1) });
     state.env.gas.push({ t, v: Math.round(gas) });
+    state.env.air.push({ t, v: Math.round(air) });
   }
 }
 
 function envTick() {
   if (simIsDown('main')) return; // ESP32 trung tâm mất mạng thì không có số liệu mới
   const leaking = now() < sim.leakUntil;
-  let temp = latest('temp'), hum = latest('hum'), gas = latest('gas');
+  let temp = latest('temp'), hum = latest('hum'), gas = latest('gas'), air = latest('air');
   temp += rnd(-.15, .15) + (29.3 - temp) * .05 + (leaking ? rnd(.6, 1.4) : 0);
   hum += rnd(-.6, .6) + (66 - hum) * .05;
-  gas += rnd(-10, 10) + (leaking ? rnd(160, 210) : 0);
-  gas = state.fan.on ? gas - Math.max(0, gas - 165) * .16 : gas + (165 - gas) * .03;
-  ingestEnv({ t: now(), temp: +temp.toFixed(1), hum: +hum.toFixed(1), gas: Math.max(80, Math.round(gas)) });
+  gas += rnd(-30, 30) + (leaking ? rnd(380, 460) : 0);
+  gas = state.fan.on ? gas - Math.max(0, gas - 850) * .16 : gas + (850 - gas) * .03;
+  air += rnd(-30, 30) + (leaking ? rnd(150, 250) : 0);
+  air = state.fan.on ? air - Math.max(0, air - 920) * .16 : air + (920 - air) * .03;
+  const adc = v => Math.min(4095, Math.max(0, Math.round(v)));
+  ingestEnv({ t: now(), temp: +temp.toFixed(1), hum: +hum.toFixed(1), gas: adc(gas), air: adc(air) });
 }
 
 /* ---------- Xe và người trên lối đi ---------- */

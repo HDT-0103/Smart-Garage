@@ -18,37 +18,51 @@
   #error "FEATURE_FAN cần bật FEATURE_FIRE_ENABLED"
 #endif
 
-// ==================== CHÂN GPIO (CHỈNH THEO SƠ ĐỒ MẠCH THỰC TẾ) ====================
-// 1. Môi trường & Báo cháy & Quạt
-constexpr int PIN_MQ2         = 34;  // Analog input (ADC1)
-constexpr int PIN_DHT         = 4;   // DHT22 data
-constexpr int PIN_FAN_RELAY   = 26;  // Relay / MOSFET điều khiển quạt hút
+// ==================== CHÂN GPIO (ESP32 DevKit V1 - nhóm 16) ====================
+// Chỉ dùng ADC1 (GPIO 32-39) cho cảm biến analog vì ADC2 không đọc được khi bật WiFi.
+// 1. Môi trường
+constexpr int PIN_MQ2         = 35;  // MQ-2 khí gas, analog (ADC1, chỉ nhập)
+constexpr int PIN_MQ135       = 34;  // MQ-135 chất lượng không khí, analog (ADC1, chỉ nhập)
+constexpr int PIN_DHT         = 4;   // DHT11 nhiệt độ, độ ẩm
+constexpr int DHT_TYPE        = 11;  // DHT11 (đổi thành 22 nếu dùng DHT22)
+
+// 2. Báo cháy và quạt
+constexpr int PIN_IR          = 19;  // Cảm biến hồng ngoại tránh vật cản, LOW khi phát hiện (mô phỏng lửa)
+constexpr int PIN_FIRE_BTN    = 23;  // Nút nhấn Grove, HIGH khi nhấn
+constexpr int PIN_LED_ALARM   = 26;  // LED đỏ báo cháy (nhấp nháy)
 constexpr int PIN_BUZZER      = 27;  // Còi báo cháy
-constexpr int PIN_LED_ALARM   = 25;  // Đèn LED đỏ báo cháy
-constexpr int PIN_FIRE_BTN    = 33;  // Nút nhấn báo cháy tại chỗ (INPUT_PULLUP)
+constexpr int PIN_FAN         = 14;  // Transistor điều khiển quạt hút, HIGH = bật
 
-// 2. Bãi đỗ (mô hình thử trước với 2 ô A1, A2 - mở rộng thêm khi gắn thêm cảm biến)
-constexpr int PIN_HALL_A1     = 14;  // Cảm biến Hall A3144 ô A1 (LOW khi có nam châm/xe)
-constexpr int PIN_HALL_A2     = 12;  // Cảm biến Hall A3144 ô A2
+// 3. Bãi đỗ (2 ô)
+constexpr int PIN_HALL_A1     = 16;  // Grove Hall ô 1, LOW khi có nam châm dưới xe
+constexpr int PIN_HALL_A2     = 17;  // Grove Hall ô 2
 
-// 3. Chiếu sáng tự động (HC-SR04 + LED khu A1)
-constexpr int PIN_TRIG_A1     = 5;
-constexpr int PIN_ECHO_A1     = 18;
-constexpr int PIN_LED_LIGHT_A1 = 19;
+// 4. Chiếu sáng tự động
+constexpr int PIN_ULTRASONIC  = 18;  // Grove Ultrasonic: một chân SIG vừa phát vừa nhận
+constexpr int PIN_LED_LIGHT   = 25;  // LED vàng chiếu sáng
 
-// ==================== NGƯỠNG HỆ THỐNG (ĐỒNG BỘ VỚI src/config.js) ====================
-constexpr int   GAS_FAN_ON      = 400;   // ppm: vượt mức này quạt tự bật
-constexpr int   GAS_FAN_OFF     = 250;   // ppm: thấp hơn mức này quạt tự tắt
-constexpr int   GAS_FIRE        = 800;   // ppm: vượt mức này kích hoạt báo cháy
-constexpr float TEMP_FIRE       = 55.0;  // °C: vượt mức này kích hoạt báo cháy
+// ==================== NGƯỠNG (ĐỒNG BỘ VỚI backend/src/config/thresholds.js VÀ src/config.js) ====================
+// MQ-2 / MQ-135 là giá trị ADC thô 0..4095 (ADC 12 bit), KHÔNG phải ppm.
+// Đây là ngưỡng thử nghiệm cho mô hình, chưa hiệu chuẩn theo nồng độ khí thật.
+constexpr int   GAS_FAN_ON      = 1600;  // MQ-2 từ mức này: bật quạt
+constexpr int   AIR_FAN_ON      = 1600;  // MQ-135 từ mức này: bật quạt
+constexpr int   GAS_FAN_OFF     = 1200;  // quạt tắt khi MQ-2 VÀ MQ-135 đều <= 1200 (độ trễ ngưỡng)
+constexpr int   AIR_FAN_OFF     = 1200;
+constexpr int   GAS_FIRE        = 2800;  // MQ-2 từ mức này: báo cháy
+constexpr float TEMP_FIRE       = 55.0;  // °C: từ mức này báo cháy
 
-constexpr int   LIGHT_DIST_CM   = 150;   // cm: gần hơn mức này coi là có chuyển động
-constexpr unsigned long LIGHT_HOLD_MS = 8000; // ms: giữ đèn sáng sau chuyển động cuối
+constexpr int   LIGHT_MIN_CM    = 2;     // cm: gần hơn coi là đo lỗi
+constexpr int   LIGHT_DIST_CM   = 150;   // cm: vật trong 2..150 cm coi là có người/xe
+constexpr unsigned long LIGHT_HOLD_MS = 8000; // ms: giữ đèn sáng 8 giây sau lần phát hiện cuối
 
-constexpr int   FIELD_EMPTY_UT  = 48;    // uT giả lập/chuẩn khi ô trống
-constexpr int   FIELD_CAR_UT    = 135;   // uT khi có xe
+constexpr int   FIELD_EMPTY_UT  = 48;    // giá trị hiển thị trên web khi ô trống (Hall chỉ cho có/không)
+constexpr int   FIELD_CAR_UT    = 135;   // giá trị hiển thị khi có xe
+
+constexpr unsigned long ALARM_BLINK_MS = 500; // LED đỏ đổi trạng thái mỗi 500 ms
 
 // ==================== CHU KỲ ĐỌC CẢM BIẾN ====================
-constexpr unsigned long ENV_INTERVAL_MS    = 2000;
-constexpr unsigned long MOTION_INTERVAL_MS = 1000;
+constexpr unsigned long GAS_INTERVAL_MS     = 200;   // đọc MQ-2, MQ-135 (nhanh để báo cháy kịp)
+constexpr unsigned long ENV_INTERVAL_MS     = 2000;  // đọc DHT11 (cần >= 1 giây) và gửi lên MQTT
+constexpr unsigned long MOTION_INTERVAL_MS  = 200;   // đo siêu âm
+constexpr unsigned long MOTION_PUBLISH_MS   = 1000;  // gửi khoảng cách lên MQTT
 constexpr unsigned long PARKING_INTERVAL_MS = 300;

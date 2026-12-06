@@ -23,6 +23,11 @@ export function triggerAlarm(cause) {
   if (state.fan.mode === 'auto') setFan(true, 'Quạt bật do đang báo cháy');
 }
 
+// Mô phỏng cảm biến IR phát hiện tín hiệu (chỉ dùng ở chế độ mô phỏng)
+export function simIrDetected() {
+  if (!state.fire.alarm) triggerAlarm('Cảm biến IR phát hiện tín hiệu (mô phỏng lửa)');
+}
+
 // Nút nhấn báo cháy tại chỗ
 export function pressFireButton() {
   state.fire.buttonPressed = true;
@@ -53,9 +58,10 @@ export function setSiren(enabled) {
 }
 
 // Chế độ thật: ESP32 báo trạng thái báo cháy (topic garage/fire/state)
-// { alarm, cause: 'gas' | 'temp' | 'button', siren, button, suppressed }
+// { alarm, cause: 'gas' | 'temp' | 'button' | 'ir', siren, button, suppressed }
 const CAUSES = {
-  gas: () => `Nồng độ gas ${latest('gas') ?? '--'} ppm vượt ngưỡng`,
+  gas: () => `Khí gas (MQ-2) ${latest('gas') ?? '--'} vượt ngưỡng`,
+  ir: () => 'Cảm biến IR phát hiện tín hiệu (mô phỏng lửa)',
   temp: () => `Nhiệt độ ${latest('temp') ?? '--'}°C vượt ngưỡng`,
   button: () => 'Có người nhấn nút báo cháy',
 };

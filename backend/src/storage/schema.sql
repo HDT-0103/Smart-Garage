@@ -1,13 +1,16 @@
 -- Bảng lưu dữ liệu của Smart Garage (Postgres). Backend tự chạy file này khi khởi động.
 
--- Số liệu môi trường (DHT22 + MQ-2), lưu thưa theo ENV_SAVE_INTERVAL_MS để tiết kiệm dung lượng
+-- Số liệu môi trường (DHT11 + MQ-2 + MQ-135), lưu thưa theo ENV_SAVE_INTERVAL_MS để tiết kiệm dung lượng
+-- gas (MQ-2) và air (MQ-135) là giá trị ADC thô 0..4095
 CREATE TABLE IF NOT EXISTS env_readings (
   id   BIGSERIAL PRIMARY KEY,
   t    TIMESTAMPTZ NOT NULL DEFAULT now(),
   temp REAL NOT NULL,
   hum  REAL NOT NULL,
-  gas  INTEGER NOT NULL
+  gas  INTEGER NOT NULL,
+  air  INTEGER
 );
+ALTER TABLE env_readings ADD COLUMN IF NOT EXISTS air INTEGER; -- cho database tạo từ bản cũ
 CREATE INDEX IF NOT EXISTS env_readings_t_idx ON env_readings (t);
 
 -- Mọi sự kiện thay đổi trạng thái và lệnh điều khiển, mỗi tính năng tự ghi phần của mình
