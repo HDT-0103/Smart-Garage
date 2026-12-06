@@ -33,3 +33,25 @@ export const T = {
   envMs: 2000,         // chu kỳ đọc cảm biến môi trường
   motionMs: 1000,      // chu kỳ đọc cảm biến chuyển động
 };
+
+// Nguồn dữ liệu: backend thật (Node.js trong thư mục backend/) hay mô phỏng.
+// Thứ tự ưu tiên:
+//   1. ?backend=http://localhost:3001 trên thanh địa chỉ (được nhớ lại), ?backend=off để về mô phỏng
+//   2. biến VITE_BACKEND_URL lúc build (file .env.local hoặc Environment Variables trên Vercel)
+//   3. không có gì: chạy mô phỏng
+function resolveBackendUrl() {
+  const KEY = 'garage-backend';
+  try {
+    const q = new URLSearchParams(location.search).get('backend');
+    if (q === 'off' || q === '') localStorage.removeItem(KEY);
+    else if (q) localStorage.setItem(KEY, q);
+    if (q === 'off') return '';
+    const url = q || localStorage.getItem(KEY) || import.meta.env.VITE_BACKEND_URL || '';
+    return url.replace(/\/+$/, '');
+  } catch {
+    return import.meta.env.VITE_BACKEND_URL || '';
+  }
+}
+
+export const BACKEND_URL = resolveBackendUrl();
+export const LIVE = !!BACKEND_URL; // true: dữ liệu thật từ backend, false: mô phỏng

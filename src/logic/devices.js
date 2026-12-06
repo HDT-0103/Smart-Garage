@@ -8,6 +8,7 @@ import { addLog } from './log.js';
 // Gọi mỗi khi nhận được bất kỳ dữ liệu nào từ thiết bị
 export function deviceSeen(id, rssi) {
   const d = state.devices[id];
+  if (!d) return;
   d.lastSeen = now();
   if (rssi != null) d.rssi = rssi;
 }
@@ -24,5 +25,22 @@ export function checkDevices() {
     if (online) addLog('device', 'good', 'wifi-high', `${name} đã kết nối lại`);
     else addLog('device', 'crit', 'wifi-slash', `${name} mất kết nối, lần cuối nhận dữ liệu lúc ${fmtTime(d.lastSeen)}`);
   });
+  notify();
+}
+
+// Chế độ thật: ESP32 báo online/offline qua topic garage/device/<id>/status.
+// "offline" do broker tự gửi (MQTT Last Will) khi ESP32 mất điện hoặc rớt mạng.
+export function setDeviceStatus(id, online, { quiet = false } = {}) {
+  const d = state.devices[id];
+  const dev = DEVICES.find(x => x.id === id);
+  if (!d || !dev) return;
+  d.known = true;
+  if (online) d.lastSeen = now();
+  if (online !== d.online) {
+    d.online = online;
+    d.changedAt = now();
+    if (!quiet) addLog('device', online ? 'good' : 'crit', online ? 'wifi-high' : 'wifi-slash',
+      online ? `${dev.name} đã kết nối` : `${dev.name} mất kết nối (MQTT Last Will)`);
+  }
   notify();
 }

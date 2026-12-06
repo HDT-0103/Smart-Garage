@@ -1,0 +1,19 @@
+{
+  "name": "smart-garage-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Backend MQTT & hardware bridge for Smart Garage, separated by feature",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "fake-esp32": "node tools/fake-esp32.js"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.1",
+    "pg": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}

@@ -1,7 +1,7 @@
 import './DevicesView.css';
 import { html, $, setHTML, setText } from '../utils/dom.js';
 import { notify } from '../store.js';
-import { DEVICES, T } from '../config.js';
+import { DEVICES, T, LIVE } from '../config.js';
 import { fmtTime, fmtDur, fmtAgo, now } from '../utils/format.js';
 import { tag } from '../components/ui/controls.js';
 import { simIsDown, simDisconnect, simReconnect } from '../services/simulator.js';
@@ -40,6 +40,7 @@ export function createDevicesView() {
         <div class="dev-act"><button class="btn sm" data-f="sim"></button></div>
       </section>`);
     const f = name => $(`[data-f="${name}"]`, c);
+    f('sim').hidden = LIVE; // nút giả lập chỉ có ở chế độ mô phỏng
     f('sim').addEventListener('click', () => {
       simIsDown(d.id) ? simReconnect(d.id) : simDisconnect(d.id);
       notify();
@@ -49,16 +50,23 @@ export function createDevicesView() {
   });
 
   function update(state) {
-    const online = DEVICES.filter(d => state.devices[d.id].online).length;
-    setHTML(k('count'), `${online}<span>/ ${DEVICES.length} thiết bị đang kết nối</span>`);
-    setText(k('rule'), `Mỗi ESP32 gửi nhịp tín hiệu mỗi giây. Quá ${T.staleMs / 1000} giây không nhận được gì thì coi là mất kết nối.`);
+    const shown = DEVICES.filter(d => state.devices[d.id].known);
+    const online = shown.filter(d => state.devices[d.id].online).length;
+    setHTML(k('count'), shown.length
+      ? `${online}<span>/ ${shown.length} thiết bị đang kết nối</span>`
+      : `0<span> thiết bị, chưa có ESP32 nào kết nối tới MQTT broker</span>`);
+    setText(k('rule'), LIVE
+      ? 'ESP32 báo "online" khi kết nối MQTT. Mất điện hoặc rớt mạng thì broker tự báo "offline" (MQTT Last Will).'
+      : `Mỗi ESP32 gửi nhịp tín hiệu mỗi giây. Quá ${T.staleMs / 1000} giây không nhận được gì thì coi là mất kết nối.`);
 
     cards.forEach(({ d, c, f }) => {
       const s = state.devices[d.id];
+      c.hidden = !s.known; // chế độ thật: ẩn ESP32 chưa từng kết nối
+      if (!s.known) return;
       c.classList.toggle('off', !s.online);
       setHTML($('.dev-tag', c), s.online ? tag('good', 'wifi-high', 'Đang kết nối') : tag('crit', 'wifi-slash', 'Mất kết nối'));
-      setText(f('seen'), fmtAgo(s.lastSeen));
-      setHTML(f('rssi'), s.online ? `${s.rssi}<small>dBm · ${signal(s.rssi)}</small>` : '--');
+      setText(f('seen'), s.lastSeen ? fmtAgo(s.lastSeen) : '--');
+      setHTML(f('rssi'), s.online && s.rssi != null ? `${s.rssi}<small>dBm · ${signal(s.rssi)}</small>` : '--');
       setText(f('sinceK'), s.online ? 'Kết nối từ' : 'Mất kết nối từ');
       setText(f('since'), fmtTime(s.changedAt));
       setText(f('dur'), fmtDur(now() - s.changedAt));

@@ -1,19 +1,25 @@
 // Trạng thái toàn hệ thống + cơ chế thông báo cho giao diện vẽ lại.
 // Logic (src/logic) thay đổi state rồi gọi notify(); components chỉ đọc state.
-import { SLOT_IDS, DEVICES, T } from './config.js';
+import { SLOT_IDS, DEVICES, T, LIVE, BACKEND_URL } from './config.js';
 import { now, rnd } from './utils/format.js';
 
-const occupiedAtStart = new Set(['A1', 'A2', 'A4', 'B1', 'B3', 'B5', 'C1', 'C2', 'C5', 'D2', 'D3', 'D4']);
+// Mô phỏng bắt đầu với vài ô có xe; chế độ thật bắt đầu trống, chờ ESP32 báo lên
+const occupiedAtStart = new Set(LIVE ? [] : ['A1', 'A2', 'A4', 'B1', 'B3', 'B5', 'C1', 'C2', 'C5', 'D2', 'D3', 'D4']);
 
 export const state = {
   slots: {},   // { A1: { id, row, col, occupied, pending, since, field } }
   lights: {},  // { A1: { id, on, mode: 'auto' | 'manual', holdUntil, lastSeen, distance } }
   movers: [],  // xe / người đang đi trên lối đi (chỉ dùng cho mô phỏng)
   env: { temp: [], hum: [], gas: [] }, // mỗi phần tử { t, v }
-  fan: { on: false, mode: 'auto', startedAt: null, peakGas: null, todayMs: 23 * 60e3 },
+  fan: { on: false, mode: 'auto', startedAt: null, peakGas: null, todayMs: LIVE ? 0 : 23 * 60e3 },
   fire: { alarm: false, cause: null, since: null, sirenEnabled: true, buttonPressed: false, suppressed: false },
   log: [],     // { t, cat, kind, icon, msg }
-  devices: Object.fromEntries(DEVICES.map(d => [d.id, { online: true, lastSeen: now(), changedAt: now(), rssi: -60 }])),
+  // known: đã từng nhận tin từ ESP32 này chưa (chế độ thật chỉ hiện những ESP32 đã kết nối)
+  devices: Object.fromEntries(DEVICES.map(d => [d.id, LIVE
+    ? { online: false, known: false, lastSeen: null, changedAt: now(), rssi: null }
+    : { online: true, known: true, lastSeen: now(), changedAt: now(), rssi: -60 }])),
+  // Kết nối Web -> Backend -> MQTT broker (chỉ dùng ở chế độ thật)
+  link: { live: LIVE, url: BACKEND_URL, connected: false, broker: false },
 };
 
 // Trạng thái riêng của giao diện (không gửi xuống thiết bị)
@@ -23,7 +29,7 @@ SLOT_IDS.forEach(id => {
   const occupied = occupiedAtStart.has(id);
   state.slots[id] = {
     id, row: id[0], col: +id.slice(1), occupied, pending: false,
-    since: now() - rnd(3, 180) * 60e3, field: occupied ? T.fieldCar : T.fieldEmpty,
+    since: LIVE ? now() : now() - rnd(3, 180) * 60e3, field: occupied ? T.fieldCar : T.fieldEmpty,
   };
   state.lights[id] = { id, on: false, mode: 'auto', holdUntil: 0, lastSeen: null, distance: 300 };
 });
@@ -56,10 +62,16 @@ export const lightsOnCount = () => SLOT_IDS.filter(id => state.lights[id].on).le
 export const manualLightCount = () => SLOT_IDS.filter(id => state.lights[id].mode === 'manual').length;
 
 // Thiết bị
-export const deviceOfRow = row => DEVICES.find(d => d.rows?.includes(row))?.id;
+// Chế độ thật: nếu ESP32 của khu chưa từng kết nối (chỉ dùng 1 ESP32 cho cả mô hình)
+// thì coi các ô khu đó do ESP32 trung tâm phụ trách
+export function deviceOfRow(row) {
+  const id = DEVICES.find(d => d.rows?.includes(row))?.id;
+  return state.devices[id].known ? id : 'main';
+}
 export const isSlotOnline = id => state.devices[deviceOfRow(id[0])].online;
 export const isEnvOnline = () => state.devices.main.online;
-export const offlineDevices = () => DEVICES.filter(d => !state.devices[d.id].online);
+export const knownDevices = () => DEVICES.filter(d => state.devices[d.id].known);
+export const offlineDevices = () => knownDevices().filter(d => !state.devices[d.id].online);
 export const envUpdatedAt = () => state.env.temp[state.env.temp.length - 1]?.t;
 
 // Trả về lý do nếu chỉ số đang vượt ngưỡng báo cháy, ngược lại null

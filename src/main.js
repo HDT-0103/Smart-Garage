@@ -12,16 +12,21 @@ import './styles/base.css';
 import { loadSettings } from './settings.js';
 import { createApp } from './App.js';
 import { addLog } from './logic/log.js';
+import { LIVE, BACKEND_URL } from './config.js';
 import { startSimulator } from './services/simulator.js';
+import { connectBackend } from './services/backend.js';
 import { startAlerts } from './services/alerts.js';
 
 // Nạp ngưỡng và tuỳ chọn đã lưu trước mọi thứ khác
 loadSettings();
 
+// Nguồn dữ liệu: backend thật nếu có địa chỉ (xem src/config.js), không thì mô phỏng.
 // Mô phỏng phải chạy trước để có dữ liệu ban đầu cho biểu đồ.
-// Khi nối ESP32 thật: thay dòng này bằng code kết nối MQTT / Firebase (xem services/device.js).
-startSimulator();
+if (LIVE) connectBackend();
+else startSimulator();
 
 createApp(document.getElementById('app'));
 startAlerts();
-addLog('sys', 'good', 'plugs-connected', 'Hệ thống khởi động, đang chạy dữ liệu mô phỏng');
+addLog('sys', 'good', 'plugs-connected', LIVE
+  ? `Hệ thống khởi động, đang kết nối backend ${BACKEND_URL}`
+  : 'Hệ thống khởi động, đang chạy dữ liệu mô phỏng');
