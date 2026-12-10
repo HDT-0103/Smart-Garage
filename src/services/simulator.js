@@ -1,7 +1,7 @@
 // Bộ mô phỏng thay cho phần cứng, chỉ chạy khi web chưa nối backend (LIVE = false, xem src/config.js).
 // Chế độ thật dùng src/services/backend.js thay cho file này.
 import { state, notify, latest, isFree, deviceOfRow } from '../store.js';
-import { SLOT_IDS, LANES, DEVICES, T } from '../config.js';
+import { SLOT_IDS, COLS, LANES, DEVICES, T } from '../config.js';
 import { now, rnd, pick } from '../utils/format.js';
 import { addLog } from '../logic/log.js';
 import { ingestEnv } from '../logic/environment.js';
@@ -88,9 +88,9 @@ export function simCarLeave(id) {
 }
 
 function addWalker() {
-  const lane = Math.random() < .5 ? 0 : 1;
+  const lane = Math.floor(Math.random() * LANES.length);
   addLog('light', '', 'person-simple-walk', `Phát hiện người đi bộ ở lối đi ${LANES[lane].join('-')}`);
-  state.movers.push({ kind: 'walk', lane, col: 1, to: 5 });
+  state.movers.push({ kind: 'walk', lane, col: COLS[0], to: COLS.at(-1) });
 }
 
 // Nút mô phỏng: thêm người rồi chạy ngay một nhịp để đèn đầu tiên sáng tức thì

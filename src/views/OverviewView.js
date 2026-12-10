@@ -1,7 +1,7 @@
 import './OverviewView.css';
 import { html, $, setHTML, setText } from '../utils/dom.js';
 import { ui, notify, latest, freeCount, occupiedCount, lightsOnCount, manualLightCount, isEnvOnline, envUpdatedAt } from '../store.js';
-import { SLOT_IDS } from '../config.js';
+import { SLOT_IDS, LIGHT_IDS } from '../config.js';
 import { fmtDec, fmtTime, fmtInt } from '../utils/format.js';
 import { tag, bindSegment } from '../components/ui/controls.js';
 import { createLotMap } from '../components/ui/LotMap.js';
@@ -67,7 +67,7 @@ export function createOverviewView({ navigate }) {
     const f = state.fire, man = manualLightCount();
     setHTML(k('free'), `${freeCount()}<small>/ ${SLOT_IDS.length}</small>`);
     setText(k('freeD'), `${occupiedCount()} xe đang đỗ`);
-    setHTML(k('light'), `${lightsOnCount()}<small>/ ${SLOT_IDS.length}</small>`);
+    setHTML(k('light'), `${lightsOnCount()}<small>/ ${LIGHT_IDS.length}</small>`);
     setText(k('lightD'), man ? `${man} đèn đang chỉnh tay` : 'Tất cả đang tự động');
     const envOk = isEnvOnline();
     setHTML(k('gas'), `${fmtInt(latest('gas'))}<small>ADC</small>`);

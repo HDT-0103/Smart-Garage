@@ -1,5 +1,5 @@
 import { state, notify, isSlotOnline } from '../store.js';
-import { SLOT_IDS, T } from '../config.js';
+import { LIGHT_IDS, T } from '../config.js';
 import { now } from '../utils/format.js';
 import { sendCommand } from '../services/device.js';
 import { addLog } from './log.js';
@@ -19,7 +19,7 @@ export function onMotion(id, distanceCm) {
 // Đèn thuộc thiết bị mất kết nối thì giữ nguyên trạng thái cuối cùng đã biết.
 export function tickAutoLights() {
   const t = now();
-  SLOT_IDS.forEach(id => {
+  LIGHT_IDS.forEach(id => {
     const L = state.lights[id];
     if (L.mode === 'auto' && isSlotOnline(id)) L.on = t < L.holdUntil;
   });
@@ -49,7 +49,7 @@ export function setLightMode(id, mode) {
 // mode 'auto' trả mọi đèn về tự động; 'manual' kèm on = true/false để bật/tắt hết
 export function setAllLights(mode, on = false) {
   const t = now();
-  SLOT_IDS.filter(isSlotOnline).forEach(id => {
+  LIGHT_IDS.filter(isSlotOnline).forEach(id => {
     const L = state.lights[id];
     L.mode = mode;
     L.on = mode === 'manual' ? on : t < L.holdUntil;

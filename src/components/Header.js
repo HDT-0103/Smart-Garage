@@ -11,7 +11,7 @@ export function createHeader({ navigate }) {
     <header class="top">
       <div class="brand">
         <div class="mark"><i class="ph-bold ph-garage"></i></div>
-        <div><h1>Hầm xe thông minh</h1><p>Tầng hầm B1 · 20 chỗ đỗ</p></div>
+        <div><h1>Hầm xe thông minh</h1><p>Tầng hầm B1 · 2 chỗ đỗ</p></div>
       </div>
       <span class="chip source"></span>
       <button class="chip dev" title="Xem trạng thái thiết bị"></button>

@@ -1,6 +1,6 @@
 # Hầm xe thông minh (Smart Garage)
 
-Hệ thống theo dõi và điều khiển hầm gửi xe 20 chỗ: chỗ đỗ, đèn tự động, nhiệt độ/độ ẩm/khí gas, báo cháy, quạt hút.
+Hệ thống theo dõi và điều khiển hầm gửi xe 2 chỗ: chỗ đỗ, đèn tự động, nhiệt độ/độ ẩm/khí gas, báo cháy, quạt hút.
 
 Dự án có 3 phần, mỗi phần một thư mục:
 

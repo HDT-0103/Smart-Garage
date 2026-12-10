@@ -1,11 +1,12 @@
 // Bố cục bãi đỗ: hàng ngang là chữ, cột dọc là số. Mã ô = hàng + cột (A1, B3...)
-export const ROWS = ['A', 'B', 'C', 'D'];
-export const COLS = [1, 2, 3, 4, 5];
+export const ROWS = ['A'];
+export const COLS = [1, 2];
 
-// Lối đi nằm giữa từng cặp hàng, xe vào từ cột 1
-export const LANES = [['A', 'B'], ['C', 'D']];
+// Lối đi phía trước hai ô đỗ
+export const LANES = [['A']];
 
 export const SLOT_IDS = ROWS.flatMap(r => COLS.map(c => r + c));
+export const LIGHT_IDS = ['A1'];
 
 // Các ESP32 trong hệ thống. rows = những hàng ô đỗ/đèn mà thiết bị đó phụ trách.
 export const DEVICES = [

@@ -4,14 +4,14 @@
  * - Nhận trạng thái đèn từ ESP32:      garage/light/<id>/state -> { "on": true, "mode": "auto" }
  * - Gửi lệnh bật/tắt hoặc chuyển mode:  garage/cmd/light/<id> hoặc garage/cmd/light/all
  */
-import { SLOT_IDS } from '../../config/layout.js';
+import { LIGHT_IDS } from '../../config/layout.js';
 import { THRESHOLDS } from '../../config/thresholds.js';
 import { TOPICS } from '../../config/topics.js';
 import { publishJson } from '../../core/mqttClient.js';
 import { saveEvent } from '../../storage/history.js';
 
 const lights = Object.fromEntries(
-  SLOT_IDS.map(id => [id, { id, on: false, mode: 'auto', distance: null, updatedAt: null }])
+  LIGHT_IDS.map(id => [id, { id, on: false, mode: 'auto', distance: null, updatedAt: null }])
 );
 
 /**

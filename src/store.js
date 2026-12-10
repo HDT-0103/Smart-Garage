@@ -1,10 +1,10 @@
 // Trạng thái toàn hệ thống + cơ chế thông báo cho giao diện vẽ lại.
 // Logic (src/logic) thay đổi state rồi gọi notify(); components chỉ đọc state.
-import { SLOT_IDS, DEVICES, T, LIVE, BACKEND_URL } from './config.js';
+import { SLOT_IDS, LIGHT_IDS, DEVICES, T, LIVE, BACKEND_URL } from './config.js';
 import { now, rnd } from './utils/format.js';
 
 // Mô phỏng bắt đầu với vài ô có xe; chế độ thật bắt đầu trống, chờ ESP32 báo lên
-const occupiedAtStart = new Set(LIVE ? [] : ['A1', 'A2', 'A4', 'B1', 'B3', 'B5', 'C1', 'C2', 'C5', 'D2', 'D3', 'D4']);
+const occupiedAtStart = new Set(LIVE ? [] : ['A1']);
 
 export const state = {
   slots: {},   // { A1: { id, row, col, occupied, pending, since, field } }
@@ -31,6 +31,8 @@ SLOT_IDS.forEach(id => {
     id, row: id[0], col: +id.slice(1), occupied, pending: false,
     since: LIVE ? now() : now() - rnd(3, 180) * 60e3, field: occupied ? T.fieldCar : T.fieldEmpty,
   };
+});
+LIGHT_IDS.forEach(id => {
   state.lights[id] = { id, on: false, mode: 'auto', holdUntil: 0, lastSeen: null, distance: 300 };
 });
 
@@ -58,8 +60,8 @@ export const latest = key => state.env[key][state.env[key].length - 1]?.v;
 export const isFree = id => !state.slots[id].occupied && !state.slots[id].pending;
 export const freeCount = () => SLOT_IDS.filter(isFree).length;
 export const occupiedCount = () => SLOT_IDS.filter(id => state.slots[id].occupied).length;
-export const lightsOnCount = () => SLOT_IDS.filter(id => state.lights[id].on).length;
-export const manualLightCount = () => SLOT_IDS.filter(id => state.lights[id].mode === 'manual').length;
+export const lightsOnCount = () => LIGHT_IDS.filter(id => state.lights[id].on).length;
+export const manualLightCount = () => LIGHT_IDS.filter(id => state.lights[id].mode === 'manual').length;
 
 // Thiết bị
 // Chế độ thật: nếu ESP32 của khu chưa từng kết nối (chỉ dùng 1 ESP32 cho cả mô hình)

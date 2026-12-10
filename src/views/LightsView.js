@@ -1,6 +1,6 @@
 import { html, $, setText, setHTML } from '../utils/dom.js';
 import { state as store, ui, notify, lightsOnCount, manualLightCount, isSlotOnline } from '../store.js';
-import { SLOT_IDS } from '../config.js';
+import { LIGHT_IDS } from '../config.js';
 import { now, fmtTime } from '../utils/format.js';
 import { bindSegment } from '../components/ui/controls.js';
 import { createLotMap } from '../components/ui/LotMap.js';
@@ -13,7 +13,7 @@ export function createLightsView() {
         <section class="panel s8">
           <div class="ph-head">
             <div class="ph-ico"><i class="ph ph-lightbulb"></i></div>
-            <div><h2>Hệ thống đèn</h2><div class="sub">Mỗi ô một đèn kèm cảm biến siêu âm</div></div>
+            <div><h2>Hệ thống đèn</h2><div class="sub">Đèn chiếu sáng dùng cảm biến siêu âm tại A1</div></div>
             <div class="right">
               <button class="btn sm" data-all="auto"><i class="ph ph-magic-wand"></i>Tất cả tự động</button>
               <button class="btn sm" data-all="on"><i class="ph ph-lightbulb"></i>Bật hết</button>
@@ -83,7 +83,7 @@ export function createLightsView() {
     k('mode').querySelectorAll('button').forEach(b => { b.disabled = !online; });
     setHTML(k('dist'), `${L.distance}<small>cm</small>`);
     setText(k('seen'), L.lastSeen ? fmtTime(L.lastSeen) : 'Chưa có');
-    setText(k('onCount'), `${lightsOnCount()} / ${SLOT_IDS.length}`);
+    setText(k('onCount'), `${lightsOnCount()} / ${LIGHT_IDS.length}`);
     setText(k('manCount'), manualLightCount());
   }
 

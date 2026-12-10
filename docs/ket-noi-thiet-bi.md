@@ -45,7 +45,7 @@ Khai báo trong `firmware/include/config.h` (PlatformIO) và `firmware/SmartGara
 
 - GPIO 34, 35 là chân chỉ đọc thuộc ADC1. ADC2 (GPIO 0, 2, 4, 12-15, 25-27) không đọc analog được khi WiFi đang bật, nên MQ phải nằm ở ADC1.
 - Module IR dùng 3V3 và GND chung. Nối A0 vào GPIO 32, để D0 trống. Khi `IR_FIRE_ADC = -1`, firmware in giá trị ADC qua Serial để hiệu chuẩn. Đặt ngưỡng và chiều so sánh sau khi đo tín hiệu thực tế.
-- Dashboard vẽ 20 ô, nhưng mô hình chỉ có 2 ô thật (A1, A2) và 1 vùng đèn (A1). Ở chế độ dữ liệu thật, các ô khác để trống.
+- Dashboard hiển thị hai ô A1 và A2 nằm cạnh nhau. Vùng đèn thực tế nằm tại A1.
 
 ### Ngưỡng
 
