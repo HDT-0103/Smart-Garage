@@ -31,5 +31,6 @@ export function sendCommand(cmd) {
     if ('on' in cmd) body.on = cmd.on;
     return postCommand(`/api/cmd/light/${cmd.light}`, body);
   }
+  if ('config' in cmd) return postCommand('/api/cmd/config', cmd.config);
   // { alarm: true } chỉ có ở mô phỏng: chế độ thật do ESP32 tự báo cháy
 }

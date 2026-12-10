@@ -1,4 +1,4 @@
-// Panel báo cháy: trạng thái, nút tắt (hỏi PIN), loa, đèn cảnh báo, nút nhấn tại chỗ
+// Panel báo cháy: trạng thái, nút tắt (hỏi PIN), loa, đèn cảnh báo
 import './FirePanel.css';
 import { html, $, setText } from '../../utils/dom.js';
 import { ui, isEnvOnline, envUpdatedAt } from '../../store.js';
@@ -10,7 +10,7 @@ export function createFirePanel({ navigate }) {
     <section class="panel s7">
       <div class="ph-head">
         <div class="ph-ico"><i class="ph ph-fire"></i></div>
-        <div><h2>Báo cháy</h2><div class="sub">Đèn, loa và nút nhấn tại chỗ</div></div>
+        <div><h2>Báo cháy</h2><div class="sub">Đèn và còi cảnh báo</div></div>
         <div class="right"><button class="link" data-k="history">Lịch sử báo cháy</button></div>
       </div>
       <div class="fire-state" data-k="state">
@@ -24,7 +24,6 @@ export function createFirePanel({ navigate }) {
       </div>
       <div class="facts">
         <div class="fact"><div class="k">Đèn cảnh báo</div><div class="v"><span class="beacon" data-k="beacon"></span></div></div>
-        <div class="fact"><div class="k">Nút nhấn tại chỗ</div><div class="v" data-k="button"></div></div>
         <div class="fact"><div class="k">Bắt đầu báo lúc</div><div class="v num" data-k="since"></div></div>
         <div class="fact"><div class="k">Giám sát tự động</div><div class="v" data-k="watch"></div></div>
       </div>
@@ -53,7 +52,6 @@ export function createFirePanel({ navigate }) {
       : f.sirenEnabled ? 'Sẵn sàng, sẽ kêu khi có cháy' : 'Đã tắt, sẽ không kêu');
     setText(k('beacon'), f.alarm ? 'Đang nháy' : 'Tắt');
     k('beacon').className = 'beacon' + (f.alarm ? ' on' : '');
-    setText(k('button'), f.buttonPressed ? 'Đã nhấn' : 'Chưa nhấn');
     setText(k('since'), f.since ? fmtTime(f.since) : '--');
     setText(k('watch'), f.suppressed ? 'Tạm dừng' : 'Đang hoạt động');
   }

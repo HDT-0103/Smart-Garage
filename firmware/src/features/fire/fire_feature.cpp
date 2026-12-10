@@ -6,8 +6,8 @@
 
 static bool alarmOn = false;
 static bool sirenEnabled = true;
-static bool buttonPressed = false;
 static bool irDetected = false;
+static unsigned long lastIrSample = 0;
 static bool redLedState = false;
 static unsigned long lastBlink = 0;
 static bool suppressed = false; // Tạm ngừng báo lại khi đã tắt từ web nhưng chỉ số vẫn cao
@@ -15,15 +15,13 @@ static String alarmCause = "";
 
 static bool prevAlarm = false;
 static bool prevSiren = true;
-static bool prevBtn = false;
 static bool prevSuppressed = false;
 
-static void publishFireState() {
+void firePublishState() {
   JsonDocument doc;
   doc["alarm"]  = alarmOn;
   doc["cause"]  = alarmOn ? alarmCause : "";
   doc["siren"]  = sirenEnabled;
-  doc["button"] = buttonPressed;
   doc["suppressed"] = suppressed;
   mqttPublishJson(TOPIC_FIRE_STATE, doc, true);
 }
@@ -37,7 +35,6 @@ static bool overThreshold() {
 void fireInit() {
   pinMode(PIN_BUZZER, OUTPUT);
   pinMode(PIN_LED_ALARM, OUTPUT);
-  pinMode(PIN_FIRE_BTN, INPUT);   // nút Grove có sẵn điện trở, HIGH khi nhấn
   pinMode(PIN_IR, INPUT);
   digitalWrite(PIN_BUZZER, LOW);
   digitalWrite(PIN_LED_ALARM, LOW);
@@ -49,14 +46,19 @@ void fireLoop() {
     suppressed = false;
   }
 
-  buttonPressed = (digitalRead(PIN_FIRE_BTN) == HIGH);
-  irDetected = (digitalRead(PIN_IR) == LOW);
+  const unsigned long now = millis();
+  if (now - lastIrSample >= IR_SAMPLE_MS) {
+    lastIrSample = now;
+    const int irAdc = analogRead(PIN_IR);
+    if (IR_FIRE_ADC < 0) {
+      Serial.printf("[IR] ADC=%d\n", irAdc);
+    } else {
+      irDetected = IR_FIRE_ON_HIGH ? irAdc >= IR_FIRE_ADC : irAdc <= IR_FIRE_ADC;
+    }
+  }
 
-  // Nút nhấn và IR luôn báo được; chỉ số cao thì không báo lại khi vừa tắt từ web (suppressed)
-  if (!alarmOn && buttonPressed) {
-    alarmOn = true;
-    alarmCause = "button";
-  } else if (!alarmOn && irDetected) {
+  // IR luôn báo được; chỉ số cao thì không báo lại khi vừa tắt từ web (suppressed)
+  if (!alarmOn && irDetected) {
     alarmOn = true;
     alarmCause = "ir";
   } else if (!alarmOn && !suppressed && over) {
@@ -76,12 +78,11 @@ void fireLoop() {
   }
   digitalWrite(PIN_LED_ALARM, redLedState ? HIGH : LOW);
 
-  if (alarmOn != prevAlarm || sirenEnabled != prevSiren || buttonPressed != prevBtn || suppressed != prevSuppressed) {
+  if (alarmOn != prevAlarm || sirenEnabled != prevSiren || suppressed != prevSuppressed) {
     prevAlarm = alarmOn;
     prevSiren = sirenEnabled;
-    prevBtn = buttonPressed;
     prevSuppressed = suppressed;
-    publishFireState();
+    firePublishState();
   }
 }
 
@@ -89,14 +90,13 @@ void fireHandleCommand(const String& topic, JsonDocument& doc) {
   if (topic == TOPIC_CMD_FIRE && doc["alarm"].is<bool>()) {
     if (!doc["alarm"].as<bool>()) {
       alarmOn = false;
-      buttonPressed = false;
       suppressed = overThreshold();
       alarmCause = "";
-      publishFireState();
+      firePublishState();
     }
   } else if (topic == TOPIC_CMD_SIREN && doc["enabled"].is<bool>()) {
     sirenEnabled = doc["enabled"].as<bool>();
-    publishFireState();
+    firePublishState();
   }
 }
 

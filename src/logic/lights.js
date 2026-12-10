@@ -9,7 +9,7 @@ export function onMotion(id, distanceCm) {
   const L = state.lights[id];
   if (!L) return;
   L.distance = distanceCm;
-  if (distanceCm < T.lightDistCm) {
+  if (distanceCm >= 2 && distanceCm <= T.lightDistCm) {
     L.lastSeen = now();
     L.holdUntil = now() + T.lightHoldMs;
   }

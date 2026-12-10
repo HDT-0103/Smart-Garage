@@ -11,5 +11,5 @@ export const THRESHOLDS = {
   gasFire: 2800,      // MQ-2 - báo cháy
   tempWarn: 40,       // °C - cảnh báo nhiệt độ cao
   tempFire: 55,       // °C - báo cháy
-  lightDistCm: 150,   // cm - siêu âm đo trong 2..150 cm là có chuyển động
+  lightDistCm: 5,   // cm - siêu âm đo trong 2..5 cm là có chuyển động
 };

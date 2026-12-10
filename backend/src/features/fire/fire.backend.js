@@ -1,8 +1,8 @@
 /**
- * TÍNH NĂNG 3b: BÁO CHÁY, LOA & NÚT NHẤN KHẨN CẤP (FIRE)
+ * TÍNH NĂNG 3b: BÁO CHÁY VÀ LOA (FIRE)
  * - Nhận trạng thái báo cháy từ ESP32: garage/fire/state
- *   Payload mẫu: { "alarm": true, "cause": "gas", "siren": true, "button": false, "suppressed": false }
- *   cause: "gas" | "temp" | "button" | "ir"; suppressed: đã tắt từ web nhưng chỉ số vẫn cao (tạm không báo lại)
+ *   Payload mẫu: { "alarm": true, "cause": "gas", "siren": true, "suppressed": false }
+ *   cause: "gas" | "temp" | "ir"; suppressed: đã tắt từ web nhưng chỉ số vẫn cao (tạm không báo lại)
  * - Gửi lệnh tắt báo cháy / tắt mở loa: garage/cmd/fire, garage/cmd/siren
  */
 import { TOPICS } from '../../config/topics.js';
@@ -13,7 +13,6 @@ const fireState = {
   alarm: false,
   cause: null,
   sirenEnabled: true,
-  buttonPressed: false,
   suppressed: false,
   updatedAt: null,
 };
@@ -32,7 +31,6 @@ export function handleFireStateMessage(data) {
   if (typeof data.alarm === 'boolean') fireState.alarm = data.alarm;
   if ('cause' in data) fireState.cause = data.cause || null;
   if (typeof data.siren === 'boolean') fireState.sirenEnabled = data.siren;
-  if (typeof data.button === 'boolean') fireState.buttonPressed = data.button;
   if (typeof data.suppressed === 'boolean') fireState.suppressed = data.suppressed;
   fireState.updatedAt = Date.now();
 

@@ -28,6 +28,12 @@ static void publishSlotState(const ParkingSlotPin& slot) {
   mqttPublishJson(topicSlot(slot.id).c_str(), doc, true);
 }
 
+void parkingPublishState() {
+  for (const auto& slot : slots) {
+    publishSlotState(slot);
+  }
+}
+
 void parkingInit() {
   for (auto& slot : slots) {
     pinMode(slot.pin, INPUT); // module Grove có sẵn điện trở kéo lên

@@ -8,3 +8,4 @@
 
 void parkingInit();
 void parkingLoop();
+void parkingPublishState();

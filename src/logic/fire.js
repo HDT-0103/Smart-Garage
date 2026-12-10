@@ -28,13 +28,6 @@ export function simIrDetected() {
   if (!state.fire.alarm) triggerAlarm('Cảm biến IR phát hiện tín hiệu (mô phỏng lửa)');
 }
 
-// Nút nhấn báo cháy tại chỗ
-export function pressFireButton() {
-  state.fire.buttonPressed = true;
-  if (!state.fire.alarm) triggerAlarm('Có người nhấn nút báo cháy');
-  else notify();
-}
-
 // Tắt báo cháy từ web: tắt đèn cảnh báo và loa. Nếu chỉ số vẫn vượt ngưỡng thì tạm
 // không báo lại cho tới khi chỉ số về an toàn, tránh việc vừa tắt đã kêu lại ngay.
 // Giao diện phải hỏi mã PIN trước khi gọi (xem components/alarmActions.js).
@@ -42,7 +35,7 @@ export function turnOffAlarm() {
   const f = state.fire;
   if (!f.alarm) return;
   const stillOver = !!fireCondition();
-  Object.assign(f, { alarm: false, cause: null, since: null, buttonPressed: false, suppressed: stillOver });
+  Object.assign(f, { alarm: false, cause: null, since: null, suppressed: stillOver });
   sendCommand({ alarm: false });
   addLog('fire', stillOver ? 'warn' : 'good', 'bell-slash',
     `Đã tắt báo cháy từ web (xác thực bằng mã PIN)${stillOver ? ', chỉ số vẫn còn cao' : ''}`);
@@ -58,7 +51,7 @@ export function setSiren(enabled) {
 }
 
 // Chế độ thật: ESP32 báo trạng thái báo cháy (topic garage/fire/state)
-// { alarm, cause: 'gas' | 'temp' | 'button' | 'ir', siren, button, suppressed }
+// { alarm, cause: 'gas' | 'temp' | 'ir', siren, suppressed }
 const CAUSES = {
   gas: () => `Khí gas (MQ-2) ${latest('gas') ?? '--'} vượt ngưỡng`,
   ir: () => 'Cảm biến IR phát hiện tín hiệu (mô phỏng lửa)',
@@ -69,7 +62,6 @@ const CAUSES = {
 export function applyFireState(data, { quiet = false } = {}) {
   const f = state.fire;
   if (typeof data.siren === 'boolean') f.sirenEnabled = data.siren;
-  if (typeof data.button === 'boolean') f.buttonPressed = data.button;
   if (typeof data.suppressed === 'boolean') f.suppressed = data.suppressed;
 
   if (data.alarm && !f.alarm) {

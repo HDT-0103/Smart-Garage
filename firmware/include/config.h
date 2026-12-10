@@ -27,8 +27,7 @@ constexpr int PIN_DHT         = 4;   // DHT11 nhiệt độ, độ ẩm
 constexpr int DHT_TYPE        = 11;  // DHT11 (đổi thành 22 nếu dùng DHT22)
 
 // 2. Báo cháy và quạt
-constexpr int PIN_IR          = 19;  // Cảm biến hồng ngoại tránh vật cản, LOW khi phát hiện (mô phỏng lửa)
-constexpr int PIN_FIRE_BTN    = 23;  // Nút nhấn Grove, HIGH khi nhấn
+constexpr int PIN_IR          = 32;  // A0 của cảm biến hồng ngoại, ADC1
 constexpr int PIN_LED_ALARM   = 26;  // LED đỏ báo cháy (nhấp nháy)
 constexpr int PIN_BUZZER      = 27;  // Còi báo cháy
 constexpr int PIN_FAN         = 14;  // Transistor điều khiển quạt hút, HIGH = bật
@@ -43,17 +42,20 @@ constexpr int PIN_LED_LIGHT   = 25;  // LED vàng chiếu sáng
 
 // ==================== NGƯỠNG (ĐỒNG BỘ VỚI backend/src/config/thresholds.js VÀ src/config.js) ====================
 // MQ-2 / MQ-135 là giá trị ADC thô 0..4095 (ADC 12 bit), KHÔNG phải ppm.
-// Đây là ngưỡng thử nghiệm cho mô hình, chưa hiệu chuẩn theo nồng độ khí thật.
-constexpr int   GAS_FAN_ON      = 1600;  // MQ-2 từ mức này: bật quạt
-constexpr int   AIR_FAN_ON      = 1600;  // MQ-135 từ mức này: bật quạt
-constexpr int   GAS_FAN_OFF     = 1200;  // quạt tắt khi MQ-2 VÀ MQ-135 đều <= 1200 (độ trễ ngưỡng)
-constexpr int   AIR_FAN_OFF     = 1200;
-constexpr int   GAS_FIRE        = 2800;  // MQ-2 từ mức này: báo cháy
-constexpr float TEMP_FIRE       = 55.0;  // °C: từ mức này báo cháy
+// Dùng biến toàn cục (khởi tạo từ giá trị mặc định) để có thể cập nhật từ tab Cài đặt trên Web.
+inline int   GAS_FAN_ON      = 1600;  // MQ-2 từ mức này: bật quạt
+inline int   AIR_FAN_ON      = 1600;  // MQ-135 từ mức này: bật quạt
+inline int   GAS_FAN_OFF     = 1200;  // quạt tắt khi MQ-2 VÀ MQ-135 đều <= 1200 (độ trễ ngưỡng)
+inline int   AIR_FAN_OFF     = 1200;
+inline int   GAS_FIRE        = 2800;  // MQ-2 từ mức này: báo cháy
+inline float TEMP_FIRE       = 55.0;  // °C: từ mức này báo cháy
+constexpr int IR_FIRE_ADC     = -1;   // -1: đo hiệu chuẩn, chưa kích báo cháy từ IR
+constexpr bool IR_FIRE_ON_HIGH = true; // Chọn chiều so sánh sau khi đo A0
+constexpr unsigned long IR_SAMPLE_MS = 250;
 
 constexpr int   LIGHT_MIN_CM    = 2;     // cm: gần hơn coi là đo lỗi
-constexpr int   LIGHT_DIST_CM   = 150;   // cm: vật trong 2..150 cm coi là có người/xe
-constexpr unsigned long LIGHT_HOLD_MS = 8000; // ms: giữ đèn sáng 8 giây sau lần phát hiện cuối
+constexpr int   LIGHT_DIST_CM   = 5;     // cm: vật trong 2..5 cm coi là có người/xe
+inline unsigned long LIGHT_HOLD_MS = 3000; // ms: giữ đèn sáng 3 giây sau lần phát hiện cuối
 
 constexpr int   FIELD_EMPTY_UT  = 48;    // giá trị hiển thị trên web khi ô trống (Hall chỉ cho có/không)
 constexpr int   FIELD_CAR_UT    = 135;   // giá trị hiển thị khi có xe

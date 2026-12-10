@@ -55,6 +55,12 @@ static void applyZoneOutput(LightZone& z, bool newOn, bool forcePublish = false)
   if (changed || forcePublish) publishLightState(z);
 }
 
+void lightingPublishState() {
+  for (const auto& z : zones) {
+    publishLightState(z);
+  }
+}
+
 void lightingInit() {
   for (auto& z : zones) {
     pinMode(z.ledPin, OUTPUT);
@@ -85,7 +91,7 @@ void lightingLoop() {
     }
 
     if (z.autoMode) {
-      bool shouldBeOn = (now < z.holdUntil);
+      bool shouldBeOn = ((long)(z.holdUntil - now) > 0);
       applyZoneOutput(z, shouldBeOn);
     }
   }
@@ -107,7 +113,7 @@ void lightingHandleCommand(const String& topic, JsonDocument& doc) {
       z.autoMode = false;
       applyZoneOutput(z, doc["on"].as<bool>(), true);
     } else {
-      bool targetOn = z.autoMode ? (millis() < z.holdUntil) : z.on;
+      bool targetOn = z.autoMode ? ((long)(z.holdUntil - millis()) > 0) : z.on;
       applyZoneOutput(z, targetOn, true);
     }
   }

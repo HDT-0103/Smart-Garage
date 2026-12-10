@@ -46,7 +46,8 @@ Web có 2 chế độ, thấy ở chip góc trên bên phải:
 ## Cấu trúc
 
 ```
-firmware/                         MẠCH ESP32 (C++ / PlatformIO)
+firmware/                         MẠCH ESP32 (C++ / Arduino IDE & PlatformIO)
+  SmartGarage_Arduino/            File C++ đơn giản gộp 1 file cho Arduino IDE (.ino)
   platformio.ini                  Board + thư viện (PubSubClient, ArduinoJson, DHT)
   include/
     config.h                      Bật/tắt tính năng, chân GPIO, ngưỡng, chu kỳ đọc
@@ -109,8 +110,8 @@ docs/
 
 ## Ghi chú cho buổi demo
 
-- Mã PIN mặc định là **1234**, đổi trong tab Cài đặt. PIN và ngưỡng chỉ lưu trong trình duyệt, phù hợp để demo, chưa phải bảo mật thật.
-- Ngưỡng chỉnh trong tab Cài đặt chỉ đổi cách web hiển thị cảnh báo. ESP32 dùng ngưỡng trong `firmware/include/config.h`.
+- Mã PIN mặc định là **1234**, đổi trong tab Cài đặt. PIN chỉ lưu trong trình duyệt, phù hợp để demo, chưa phải bảo mật thật.
+- Ngưỡng chỉnh trong tab Cài đặt được lưu trên trình duyệt và gửi xuống ESP32 qua topic `garage/cmd/config` (lưu ý: sau khi ESP32 khởi động lại sẽ dùng ngưỡng mặc định trong code).
 - MQ-2 và MQ-135 hiển thị giá trị ADC 0..4095 (chưa hiệu chuẩn ra ppm). Ngưỡng mặc định: quạt bật 1600, tắt 1200, báo cháy 2800.
 - Âm thanh báo cháy chỉ phát được sau khi đã bấm vào trang ít nhất một lần (quy định của trình duyệt).
 - Chế độ thật chỉ hiện những ESP32 đã từng kết nối. Nếu cả mô hình dùng 1 ESP32 (`DEVICE_ID "main"`), các ô đỗ và đèn được tính theo ESP32 đó.

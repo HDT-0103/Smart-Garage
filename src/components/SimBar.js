@@ -2,14 +2,13 @@
 import './SimBar.css';
 import { html } from '../utils/dom.js';
 import { simCarArrive, simCarLeave, simWalker, simGasLeak, simDisconnect } from '../services/simulator.js';
-import { pressFireButton, simIrDetected } from '../logic/fire.js';
+import { simIrDetected } from '../logic/fire.js';
 
 const ACTIONS = [
   { icon: 'person-simple-walk', label: 'Người đi bộ', run: simWalker },
   { icon: 'car-simple', label: 'Xe vào', run: () => simCarArrive() },
   { icon: 'arrow-square-out', label: 'Xe ra', run: () => simCarLeave() },
   { icon: 'cloud-warning', label: 'Rò rỉ gas', run: simGasLeak },
-  { icon: 'hand-pointing', label: 'Nhấn nút báo cháy', run: pressFireButton },
   { icon: 'flame', label: 'IR phát hiện lửa', run: simIrDetected },
   { icon: 'wifi-slash', label: 'Mất kết nối ESP32', run: () => simDisconnect('main') },
 ];

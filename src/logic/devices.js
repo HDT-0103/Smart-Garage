@@ -30,11 +30,12 @@ export function checkDevices() {
 
 // Chế độ thật: ESP32 báo online/offline qua topic garage/device/<id>/status.
 // "offline" do broker tự gửi (MQTT Last Will) khi ESP32 mất điện hoặc rớt mạng.
-export function setDeviceStatus(id, online, { quiet = false } = {}) {
+export function setDeviceStatus(id, online, { quiet = false, rssi = null } = {}) {
   const d = state.devices[id];
   const dev = DEVICES.find(x => x.id === id);
   if (!d || !dev) return;
   d.known = true;
+  if (rssi != null) d.rssi = rssi;
   if (online) d.lastSeen = now();
   if (online !== d.online) {
     d.online = online;

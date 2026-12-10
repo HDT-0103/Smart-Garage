@@ -99,7 +99,7 @@ Backend giờ có HTTPS nên trang Vercel gọi được trên mọi trình duy�
 | `events` | `parking` car_in / car_out | xe vào, ra ô | `features/parking/parking.backend.js` |
 | | `lighting` state / command | đèn đổi trạng thái, lệnh từ web | `features/lighting/lighting.backend.js` |
 | | `fan` state / command | quạt đổi trạng thái, lệnh từ web | `features/fan/fan.backend.js` |
-| | `fire` alarm_on / alarm_off / command | bắt đầu, kết thúc báo cháy (cause: gas, temp, button, ir), tắt từ web | `features/fire/fire.backend.js` |
+| | `fire` alarm_on / alarm_off / command | bắt đầu, kết thúc báo cháy (cause: gas, temp, ir), tắt từ web | `features/fire/fire.backend.js` |
 | | `devices` online / offline | ESP32 kết nối, mất kết nối | `features/devices/devices.backend.js` |
 
 Dữ liệu cũ hơn 30 ngày (`RETENTION_DAYS`) được tự xoá mỗi ngày để không vượt 500 MB. Tin MQTT retained nhận lại sau mỗi lần backend khởi động không bị ghi trùng.

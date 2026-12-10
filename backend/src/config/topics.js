@@ -11,7 +11,7 @@ export const TOPICS = {
   motion: id => `garage/motion/${id}`,                // { distance }
   lightState: id => `garage/light/${id}/state`,       // { on, mode }
   fanState: 'garage/fan/state',                       // { on, mode }
-  fireState: 'garage/fire/state',                     // { alarm, cause: gas|temp|button|ir, siren, button, suppressed }
+  fireState: 'garage/fire/state',                     // { alarm, cause: gas|temp|ir, siren, suppressed }
   deviceStatus: id => `garage/device/${id}/status`,   // "online" | "offline" (Last Will)
 
   // Backend -> ESP32
@@ -20,4 +20,5 @@ export const TOPICS = {
   cmdFan: 'garage/cmd/fan',                           // { on } | { mode }
   cmdFire: 'garage/cmd/fire',                         // { alarm: false }
   cmdSiren: 'garage/cmd/siren',                       // { enabled }
+  cmdConfig: 'garage/cmd/config',                     // { gasFanOn, gasFanOff, gasFire, airFanOn, airFanOff, tempFire, lightHoldMs }
 };

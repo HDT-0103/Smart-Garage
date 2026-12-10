@@ -12,3 +12,4 @@
 void fanInit();
 void fanLoop();
 void fanHandleCommand(const String& topic, JsonDocument& doc);
+void fanPublishState();

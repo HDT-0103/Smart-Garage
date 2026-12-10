@@ -12,3 +12,4 @@
 void lightingInit();
 void lightingLoop();
 void lightingHandleCommand(const String& topic, JsonDocument& doc);
+void lightingPublishState();

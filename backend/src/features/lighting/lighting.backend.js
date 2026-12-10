@@ -23,7 +23,7 @@ export function handleMotionMessage(slotId, data) {
 
   light.distance = data.distance;
   light.updatedAt = Date.now();
-  const hasMotion = data.distance < THRESHOLDS.lightDistCm;
+  const hasMotion = data.distance >= 2 && data.distance <= THRESHOLDS.lightDistCm;
   if (hasMotion) {
     console.log(`[LIGHT] Phát hiện chuyển động tại ${slotId}: ${data.distance} cm`);
   }

@@ -6,8 +6,14 @@ import { DEVICE_IDS } from '../../config/layout.js';
 import { saveEvent } from '../../storage/history.js';
 
 const devices = Object.fromEntries(
-  DEVICE_IDS.map(id => [id, { id, online: false, updatedAt: null }])
+  DEVICE_IDS.map(id => [id, { id, online: false, rssi: null, updatedAt: null }])
 );
+
+export function updateDeviceRssi(deviceId, rssi) {
+  const dev = devices[deviceId];
+  if (!dev || typeof rssi !== 'number') return;
+  dev.rssi = rssi;
+}
 
 export function handleDeviceStatusMessage(deviceId, rawStatus) {
   const dev = devices[deviceId];

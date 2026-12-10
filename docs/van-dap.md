@@ -7,9 +7,9 @@ Mỗi tính năng có một file riêng ở từng tầng. Thầy hỏi tính n�
 | Tính năng | Mạch (`firmware/src/`) | Backend (`backend/src/`) | Web (`src/`) |
 |---|---|---|---|
 | **Ô đỗ trống / có xe** (2 Grove Hall, GPIO 16, 17) | `features/parking/parking_feature.cpp` | `features/parking/parking.backend.js` | `logic/parking.js` |
-| **Đèn tự động** (Grove Ultrasonic GPIO 18 + LED vàng GPIO 25, giữ sáng 8 s, bật/tắt tay) | `features/lighting/lighting_feature.cpp` | `features/lighting/lighting.backend.js` | `logic/lights.js` |
+| **Đèn tự động** (Grove Ultrasonic GPIO 18 + LED vàng GPIO 25, giữ sáng 3 s, bật/tắt tay) | `features/lighting/lighting_feature.cpp` | `features/lighting/lighting.backend.js` | `logic/lights.js` |
 | **Nhiệt độ, độ ẩm, gas, không khí** (DHT11 GPIO 4, MQ-2 GPIO 35, MQ-135 GPIO 34) | `features/environment/env_feature.cpp` | `features/environment/environment.backend.js` | `logic/environment.js` |
-| **Báo cháy** (IR GPIO 19, nút GPIO 23, LED đỏ GPIO 26, còi GPIO 27, tắt từ web) | `features/fire/fire_feature.cpp` | `features/fire/fire.backend.js` | `logic/fire.js` |
+| **Báo cháy** (IR A0 GPIO 32, LED đỏ GPIO 26, còi GPIO 27, tắt từ web) | `features/fire/fire_feature.cpp` | `features/fire/fire.backend.js` | `logic/fire.js` |
 | **Quạt hút** (transistor GPIO 14, tự bật theo MQ-2/MQ-135, chỉnh tay) | `features/fan/fan_feature.cpp` | `features/fan/fan.backend.js` | `logic/fan.js` |
 | **Mất kết nối ESP32** (MQTT Last Will) | `core/mqtt_client.cpp` | `features/devices/devices.backend.js` | `logic/devices.js` |
 
@@ -69,7 +69,7 @@ Web chỉ tin trạng thái ESP32 báo lại, không tự cho là lệnh đã ch
 - **Bật/tắt tính năng theo mạch.** `FEATURE_*_ENABLED` trong `config.h` cho phép cùng một code chạy trên ESP32 trung tâm hoặc ESP32 bãi xe.
 - **Giá trị MQ là ADC, không phải ppm.** ESP32 đọc ADC 12 bit (2^12 = 4096 mức, 0..4095). Muốn ra ppm phải hiệu chuẩn điện trở R0 trong không khí sạch, mô hình chưa làm nên web ghi đơn vị "ADC".
 - **Quạt có 2 ngưỡng (độ trễ ngưỡng):** bật khi MQ-2 hoặc MQ-135 >= 1600, chỉ tắt khi cả hai <= 1200. Nếu dùng chung một ngưỡng thì giá trị dao động quanh 1600 sẽ làm quạt bật tắt liên tục.
-- **Báo cháy dùng OR:** chỉ cần một điều kiện (IR, nút, MQ-2 >= 2800, nhiệt độ >= 55 °C) là báo. Nhiệt độ chỉ tính khi DHT11 đã đọc được (`isnan`).
+- **Báo cháy dùng OR.** Chỉ cần một điều kiện đúng. IR đạt ngưỡng đã hiệu chuẩn, MQ-2 đạt 2800 ADC hoặc DHT11 đọc được nhiệt độ từ 55 °C.
 - **Siêu âm chia 2:** sóng đi từ cảm biến tới vật rồi phản xạ về, `cm = thời_gian_µs × 0.0343 / 2`.
 - **Vì sao Web không nối thẳng MQTT mà qua Backend:** backend giữ trạng thái và kiểm tra lệnh sai định dạng trước khi gửi xuống mạch (`routes.js`). Trình duyệt chỉ cần HTTP, không cần mở cổng WebSocket của broker.
 - **Lưu trữ:** mỗi file tính năng tự quyết định lưu gì (xe vào/ra, bắt đầu/kết thúc báo cháy...), chỉ lưu khi trạng thái thật sự đổi. Số liệu môi trường lưu 10 giây một lần chứ không phải mỗi 2 giây, và tự xoá sau 30 ngày để vừa gói 500 MB miễn phí. Database lỗi thì backend vẫn chạy, chỉ không lưu.

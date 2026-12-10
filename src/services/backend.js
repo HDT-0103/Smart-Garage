@@ -22,14 +22,16 @@ const HANDLERS = {
   snapshot(s) {
     setBroker(s.broker?.connected, true);
     // Ghi nhật ký chỉ khi ESP32 đổi trạng thái trong lúc web mất kết nối backend, không ghi lần tải trang đầu
-    Object.values(s.devices ?? {}).forEach(d => { if (received(d)) setDeviceStatus(d.id, d.online, { quiet: !state.devices[d.id]?.known }); });
+    Object.values(s.devices ?? {}).forEach(d => {
+      if (received(d)) setDeviceStatus(d.id, d.online, { quiet: !state.devices[d.id]?.known, rssi: d.rssi });
+    });
     loadEnvHistory(s.env ?? []);
     Object.values(s.slots ?? {}).forEach(x => { if (received(x)) setOccupied(x.id, x.occupied, x.field, { quiet: true }); });
     Object.values(s.lights ?? {}).forEach(x => { if (received(x)) applyLightState(x.id, x); });
     if (received(s.fan)) applyFanState(s.fan, { quiet: true });
     if (received(s.fire)) applyFireState(s.fire, { quiet: true });
   },
-  env(r) { deviceSeen('main'); ingestEnv(r); },
+  env(r) { deviceSeen('main', r.rssi); ingestEnv(r); },
   slot(x) { deviceSeen(deviceOfRow(x.id[0])); setOccupied(x.id, x.occupied, x.field); },
   motion(m) { deviceSeen(deviceOfRow(m.slotId[0])); onMotion(m.slotId, m.distance); notify(); },
   light(x) { deviceSeen(deviceOfRow(x.id[0])); applyLightState(x.id, x); },

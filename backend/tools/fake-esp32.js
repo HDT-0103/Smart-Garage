@@ -4,7 +4,7 @@
  * Dùng đúng topic và payload như firmware/src/features/*.
  *
  * Chạy: cd backend && npm run fake-esp32
- * Gõ trong terminal:  g = rò rỉ gas · i = IR phát hiện lửa · b = nhấn nút báo cháy
+ * Gõ trong terminal:  g = rò rỉ gas · i = IR phát hiện lửa
  *                     c = xe vào/ra ô A1 · m = có người ở A1 · q = thoát
  */
 import mqtt from 'mqtt';
@@ -30,7 +30,7 @@ const s = { temp: 29.5, hum: 65, gas: 850, air: 920, leakUntil: 0, fanOn: false,
   alarm: false, cause: '', siren: true, suppressed: false, carA1: false, lightA1: false, lightAuto: true, holdUntil: 0 };
 
 const fanState = () => pub(TOPICS.fanState, { on: s.fanOn, mode: s.fanAuto ? 'auto' : 'manual' }, true);
-const fireState = () => pub(TOPICS.fireState, { alarm: s.alarm, cause: s.alarm ? s.cause : '', siren: s.siren, button: s.cause === 'button' && s.alarm, suppressed: s.suppressed }, true);
+const fireState = () => pub(TOPICS.fireState, { alarm: s.alarm, cause: s.alarm ? s.cause : '', siren: s.siren, suppressed: s.suppressed }, true);
 const trigger = cause => { if (!s.alarm) { s.alarm = true; s.cause = cause; fireState(); } };
 const lightState = () => pub(TOPICS.lightState('A1'), { on: s.lightA1, mode: s.lightAuto ? 'auto' : 'manual' }, true);
 const slotState = () => pub(TOPICS.slot('A1'), { occupied: s.carA1, field: s.carA1 ? 135 : 48 }, true);
@@ -61,6 +61,8 @@ client.on('message', (topic, buf) => {
     if (typeof cmd.on === 'boolean') { s.lightAuto = false; s.lightA1 = cmd.on; }
     else if (s.lightAuto) s.lightA1 = Date.now() < s.holdUntil;
     lightState();
+  } else if (topic === TOPICS.cmdConfig) {
+    Object.entries(cmd).forEach(([k, v]) => { if (k in THRESHOLDS && typeof v === 'number') THRESHOLDS[k] = v; });
   }
 });
 
@@ -77,7 +79,7 @@ setInterval(() => {
   s.air = s.fanOn ? s.air - Math.max(0, s.air - 920) * 0.16 : s.air + (920 - s.air) * 0.03;
   const gas = Math.min(4095, Math.max(0, Math.round(s.gas)));
   const air = Math.min(4095, Math.max(0, Math.round(s.air)));
-  pub(TOPICS.env, { temp: +s.temp.toFixed(1), hum: +s.hum.toFixed(1), gas, air });
+  pub(TOPICS.env, { temp: +s.temp.toFixed(1), hum: +s.hum.toFixed(1), gas, air, rssi: -58 });
 
   const over = gas >= THRESHOLDS.gasFire || s.temp >= THRESHOLDS.tempFire;
   if (s.suppressed && !over) { s.suppressed = false; fireState(); }
@@ -100,14 +102,13 @@ if (process.stdin.isTTY) process.stdin.setRawMode(true);
 process.stdin.on('keypress', (_, key) => {
   if (key.name === 'q' || (key.ctrl && key.name === 'c')) { pub(statusTopic, 'offline', true); setTimeout(() => process.exit(0), 200); }
   if (key.name === 'i') { trigger('ir'); console.log('[FAKE] IR phát hiện tín hiệu'); }
-  if (key.name === 'b') { trigger('button'); console.log('[FAKE] Nhấn nút báo cháy'); }
   if (key.name === 'g') { s.leakUntil = Date.now() + 20000; console.log('[FAKE] Rò rỉ gas 20 giây'); }
   if (key.name === 'c') { s.carA1 = !s.carA1; slotState(); console.log(`[FAKE] Ô A1: ${s.carA1 ? 'có xe' : 'trống'}`); }
   if (key.name === 'm') {
-    s.holdUntil = Date.now() + 8000;
-    pub(TOPICS.motion('A1'), { distance: 60 });
+    s.holdUntil = Date.now() + 3000;
+    pub(TOPICS.motion('A1'), { distance: 5 });
     if (s.lightAuto && !s.lightA1) { s.lightA1 = true; lightState(); }
     console.log('[FAKE] Có người tại A1');
   }
 });
-console.log('[FAKE] Phím: g = rò rỉ gas · i = IR · b = nút báo cháy · c = xe vào/ra A1 · m = có người ở A1 · q = thoát');
+console.log('[FAKE] Phím: g = rò rỉ gas · i = IR · c = xe vào/ra A1 · m = có người ở A1 · q = thoát');

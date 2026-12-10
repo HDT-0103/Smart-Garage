@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <DHT.h>
+#include <WiFi.h>
 #include "config.h"
 #include "topics.h"
 #include "../../core/mqtt_client.h"
@@ -52,6 +53,7 @@ void envLoop() {
   doc["hum"]  = round(latestHum * 10.0f) / 10.0f;
   doc["gas"]  = latestGas;
   doc["air"]  = latestAir;
+  doc["rssi"] = WiFi.RSSI();
   mqttPublishJson(TOPIC_ENV, doc);
 }
 

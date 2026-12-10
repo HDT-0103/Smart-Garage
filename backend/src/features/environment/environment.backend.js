@@ -5,6 +5,7 @@
  */
 import { THRESHOLDS } from '../../config/thresholds.js';
 import { saveEnvReading } from '../../storage/history.js';
+import { updateDeviceRssi } from '../devices/devices.backend.js';
 
 const envHistory = [];
 const MAX_HISTORY = 120;
@@ -23,7 +24,10 @@ export function handleEnvMessage(data) {
     hum: data.hum,
     gas: data.gas,
     air: typeof data.air === 'number' ? data.air : null, // MQ-135, có thể thiếu nếu mạch không gắn
+    rssi: typeof data.rssi === 'number' ? data.rssi : null,
   };
+
+  if (reading.rssi !== null) updateDeviceRssi('main', reading.rssi);
 
   envHistory.push(reading);
   if (envHistory.length > MAX_HISTORY) envHistory.shift();

@@ -10,7 +10,7 @@ static bool fanAuto = true;
 static bool prevFanOn = false;
 static bool prevFanAuto = true;
 
-static void publishFanState() {
+void fanPublishState() {
   JsonDocument doc;
   doc["on"] = fanOn;
   doc["mode"] = fanAuto ? "auto" : "manual";
@@ -40,7 +40,7 @@ void fanLoop() {
   if (fanOn != prevFanOn || fanAuto != prevFanAuto) {
     prevFanOn = fanOn;
     prevFanAuto = fanAuto;
-    publishFanState();
+    fanPublishState();
   }
 }
 
@@ -54,5 +54,5 @@ void fanHandleCommand(const String& topic, JsonDocument& doc) {
     fanAuto = false;
     fanOn = doc["on"].as<bool>();
   }
-  publishFanState();
+  fanPublishState();
 }

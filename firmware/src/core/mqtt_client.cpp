@@ -18,6 +18,7 @@ static WiFiClient netClient;
 #endif
 static PubSubClient mqtt(netClient);
 static CommandHandler userHandler = nullptr;
+static ConnectHandler connectHandler = nullptr;
 static unsigned long lastMqttAttempt = 0;
 
 static void onRawMessage(char* topic, byte* payload, unsigned int len) {
@@ -32,8 +33,9 @@ static void onRawMessage(char* topic, byte* payload, unsigned int len) {
   userHandler(String(topic), doc);
 }
 
-void mqttInit(CommandHandler handler) {
+void mqttInit(CommandHandler handler, ConnectHandler onConnect) {
   userHandler = handler;
+  connectHandler = onConnect;
 #if MQTT_USE_TLS
   // Mã hoá đường truyền nhưng không kiểm tra chứng chỉ server, đủ cho đồ án.
   // Muốn kiểm tra: thay bằng netClient.setCACert(<chứng chỉ gốc ISRG Root X1>).
@@ -63,6 +65,7 @@ void mqttLoop() {
       Serial.println("[MQTT] Kết nối thành công!");
       mqtt.publish(statusTopic.c_str(), "online", true);
       mqtt.subscribe(TOPIC_CMD_ALL);
+      if (connectHandler) connectHandler();
     } else {
       Serial.print("[MQTT] Kết nối thất bại, rc=");
       Serial.println(mqtt.state());
@@ -80,6 +83,6 @@ bool mqttIsConnected() {
 bool mqttPublishJson(const char* topic, JsonDocument& doc, bool retain) {
   if (!mqtt.connected()) return false;
   char buf[256];
-  size_t n = serializeJson(doc, buf, sizeof(buf));
-  return mqtt.publish(topic, reinterpret_cast<const uint8_t*>(buf), n, retain);
+  serializeJson(doc, buf, sizeof(buf));
+  return mqtt.publish(topic, buf, retain);
 }

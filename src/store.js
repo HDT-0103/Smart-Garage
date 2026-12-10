@@ -12,7 +12,7 @@ export const state = {
   movers: [],  // xe / người đang đi trên lối đi (chỉ dùng cho mô phỏng)
   env: { temp: [], hum: [], gas: [], air: [] }, // mỗi phần tử { t, v }; gas = MQ-2, air = MQ-135 (ADC)
   fan: { on: false, mode: 'auto', startedAt: null, peakGas: null, todayMs: LIVE ? 0 : 23 * 60e3 },
-  fire: { alarm: false, cause: null, since: null, sirenEnabled: true, buttonPressed: false, suppressed: false },
+  fire: { alarm: false, cause: null, since: null, sirenEnabled: true, suppressed: false },
   log: [],     // { t, cat, kind, icon, msg }
   // known: đã từng nhận tin từ ESP32 này chưa (chế độ thật chỉ hiện những ESP32 đã kết nối)
   devices: Object.fromEntries(DEVICES.map(d => [d.id, LIVE

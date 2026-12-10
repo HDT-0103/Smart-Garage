@@ -14,12 +14,25 @@
  *   POST /api/cmd/light/all     { mode: 'auto' } hoặc { mode: 'manual', on }
  */
 import { getSnapshot } from './snapshot.js';
-import { getBrokerStatus } from '../core/mqttClient.js';
+import { getBrokerStatus, publishJson } from '../core/mqttClient.js';
+import { TOPICS } from '../config/topics.js';
 import { isDbEnabled } from '../storage/db.js';
 import { getEnvHistory, getEvents } from '../storage/history.js';
 import { sendFanOn, sendFanMode } from '../features/fan/fan.backend.js';
 import { sendTurnOffAlarm, sendSetSiren } from '../features/fire/fire.backend.js';
 import { sendLightCommand, sendAllLightsCommand } from '../features/lighting/lighting.backend.js';
+
+const CONFIG_KEYS = ['gasFanOn', 'gasFanOff', 'gasFire', 'airFanOn', 'airFanOff', 'tempFire', 'lightHoldMs'];
+
+function sendConfig(body) {
+  const payload = {};
+  for (const key of CONFIG_KEYS) {
+    if (typeof body?.[key] === 'number' && Number.isFinite(body[key])) {
+      payload[key] = body[key];
+    }
+  }
+  return Object.keys(payload).length > 0 && publishJson(TOPICS.cmdConfig, payload);
+}
 
 // Mỗi handler trả về true/false: lệnh đã được publish xuống MQTT hay chưa
 const commands = {
@@ -27,6 +40,7 @@ const commands = {
   'fire/off': () => sendTurnOffAlarm(),
   siren: body => sendSetSiren(body.enabled),
   'light/all': body => sendAllLightsCommand(body.mode, body.on),
+  config: body => sendConfig(body),
 };
 
 // Đọc số nguyên từ query string, giới hạn trong [min, max]
