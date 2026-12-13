@@ -6,8 +6,6 @@
 
 static bool alarmOn = false;
 static bool sirenEnabled = true;
-static bool irDetected = false;
-static unsigned long lastIrSample = 0;
 static bool redLedState = false;
 static unsigned long lastBlink = 0;
 static bool suppressed = false; // Tạm ngừng báo lại khi đã tắt từ web nhưng chỉ số vẫn cao
@@ -29,13 +27,12 @@ void firePublishState() {
 // Chỉ số đang vượt ngưỡng báo cháy (nhiệt độ chỉ tính khi DHT11 đã đọc được)
 static bool overThreshold() {
   float temp = envGetTemp();
-  return envGetGas() >= GAS_FIRE || (!isnan(temp) && temp >= TEMP_FIRE);
+  return envGetIr() > IR_FIRE_ADC || envGetGas() >= GAS_FIRE || (!isnan(temp) && temp >= TEMP_FIRE);
 }
 
 void fireInit() {
   pinMode(PIN_BUZZER, OUTPUT);
   pinMode(PIN_LED_ALARM, OUTPUT);
-  pinMode(PIN_IR, INPUT);
   digitalWrite(PIN_BUZZER, LOW);
   digitalWrite(PIN_LED_ALARM, LOW);
 }
@@ -46,24 +43,10 @@ void fireLoop() {
     suppressed = false;
   }
 
-  const unsigned long now = millis();
-  if (now - lastIrSample >= IR_SAMPLE_MS) {
-    lastIrSample = now;
-    const int irAdc = analogRead(PIN_IR);
-    if (IR_FIRE_ADC < 0) {
-      Serial.printf("[IR] ADC=%d\n", irAdc);
-    } else {
-      irDetected = IR_FIRE_ON_HIGH ? irAdc >= IR_FIRE_ADC : irAdc <= IR_FIRE_ADC;
-    }
-  }
-
-  // IR luôn báo được; chỉ số cao thì không báo lại khi vừa tắt từ web (suppressed)
-  if (!alarmOn && irDetected) {
+  if (!alarmOn && !suppressed && over) {
     alarmOn = true;
-    alarmCause = "ir";
-  } else if (!alarmOn && !suppressed && over) {
-    alarmOn = true;
-    alarmCause = (envGetGas() >= GAS_FIRE) ? "gas" : "temp";
+    alarmCause = envGetIr() > IR_FIRE_ADC ? "ir" : (envGetGas() >= GAS_FIRE ? "gas" : "temp");
+    if (alarmCause == "ir") envPublishReading();
   }
 
   // Còi kêu liên tục, LED đỏ đổi trạng thái mỗi ALARM_BLINK_MS, dùng millis() để không chặn vòng lặp

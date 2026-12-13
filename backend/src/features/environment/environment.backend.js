@@ -1,7 +1,7 @@
 /**
  * TÍNH NĂNG 3a: THEO DÕI MÔI TRƯỜNG - NHIỆT ĐỘ, ĐỘ ẨM, KHÍ GAS, CHẤT LƯỢNG KHÔNG KHÍ (ENVIRONMENT)
- * - Nhận dữ liệu từ DHT11 + MQ-2 + MQ-135 qua topic: garage/env
- * - Payload mẫu: { "temp": 30.4, "hum": 66, "gas": 850, "air": 920 }  (gas, air: ADC 0..4095)
+ * - Nhận dữ liệu từ DHT11 + MQ-2 + MQ-135 + IR qua topic: garage/env
+ * - Payload mẫu: { "temp": 30.4, "hum": 66, "gas": 850, "air": 920, "ir": 0 }  (ir: 4095 - ADC thô)
  */
 import { THRESHOLDS } from '../../config/thresholds.js';
 import { saveEnvReading } from '../../storage/history.js';
@@ -14,14 +14,17 @@ const MAX_HISTORY = 120;
  * Lưu số liệu môi trường (bộ nhớ + database) và đánh giá mức độ an toàn.
  */
 export function handleEnvMessage(data) {
-  if (typeof data?.temp !== 'number' || typeof data?.hum !== 'number' || typeof data?.gas !== 'number') {
+  const ir = Number.isInteger(data?.ir) && data.ir >= 0 && data.ir <= 4095 ? data.ir : null;
+  const hasDht = Number.isFinite(data?.temp) && Number.isFinite(data?.hum);
+  if (!Number.isFinite(data?.gas) || (!hasDht && ir === null)) {
     return null;
   }
 
   const reading = {
     t: Date.now(),
-    temp: data.temp,
-    hum: data.hum,
+    temp: hasDht ? data.temp : null,
+    hum: hasDht ? data.hum : null,
+    ir,
     gas: data.gas,
     air: typeof data.air === 'number' ? data.air : null, // MQ-135, có thể thiếu nếu mạch không gắn
     rssi: typeof data.rssi === 'number' ? data.rssi : null,

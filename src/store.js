@@ -10,7 +10,7 @@ export const state = {
   slots: {},   // { A1: { id, row, col, occupied, pending, since, field } }
   lights: {},  // { A1: { id, on, mode: 'auto' | 'manual', holdUntil, lastSeen, distance } }
   movers: [],  // xe / người đang đi trên lối đi (chỉ dùng cho mô phỏng)
-  env: { temp: [], hum: [], gas: [], air: [] }, // mỗi phần tử { t, v }; gas = MQ-2, air = MQ-135 (ADC)
+  env: { temp: [], hum: [], gas: [], air: [], ir: [] }, // mỗi phần tử { t, v }; gas = MQ-2, air = MQ-135 (ADC)
   fan: { on: false, mode: 'auto', startedAt: null, peakGas: null, todayMs: LIVE ? 0 : 23 * 60e3 },
   fire: { alarm: false, cause: null, since: null, sirenEnabled: true, suppressed: false },
   log: [],     // { t, cat, kind, icon, msg }
@@ -74,7 +74,7 @@ export const isSlotOnline = id => state.devices[deviceOfRow(id[0])].online;
 export const isEnvOnline = () => state.devices.main.online;
 export const knownDevices = () => DEVICES.filter(d => state.devices[d.id].known);
 export const offlineDevices = () => knownDevices().filter(d => !state.devices[d.id].online);
-export const envUpdatedAt = () => state.env.temp[state.env.temp.length - 1]?.t;
+export const envUpdatedAt = () => state.env.gas[state.env.gas.length - 1]?.t;
 
 // Trả về lý do nếu chỉ số đang vượt ngưỡng báo cháy, ngược lại null
 export function fireCondition(temp = latest('temp'), gas = latest('gas')) {

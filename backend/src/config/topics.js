@@ -6,7 +6,7 @@ export const TOPICS = {
   subscribeAll: 'garage/#',
 
   // ESP32 -> Backend
-  env: 'garage/env',                                  // { temp, hum, gas, air }  gas/air: ADC 0..4095
+  env: 'garage/env',                                  // { temp, hum, gas, air, ir }  ir: 4095 - ADC
   slot: id => `garage/slot/${id}`,                    // { occupied, field }
   motion: id => `garage/motion/${id}`,                // { distance }
   lightState: id => `garage/light/${id}/state`,       // { on, mode }

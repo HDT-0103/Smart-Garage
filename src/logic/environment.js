@@ -3,12 +3,12 @@ import { T, LIVE } from '../config.js';
 import { setFan, trackFanPeak } from './fan.js';
 import { checkFire } from './fire.js';
 
-const KEYS = ['temp', 'hum', 'gas', 'air'];
+const KEYS = ['temp', 'hum', 'gas', 'air', 'ir'];
 
-// Nhận một lần đọc cảm biến môi trường: { t, temp, hum, gas, air } (gas, air: ADC 0..4095)
+// Nhận một lần đọc cảm biến môi trường: { t, temp, hum, gas, air, ir } (ir: 4095 - ADC)
 export function ingestEnv(reading) {
   for (const key of KEYS) {
-    if (typeof reading[key] !== 'number') continue; // mạch không gắn MQ-135 thì bỏ qua
+    if (typeof reading[key] !== 'number') continue;
     const series = state.env[key];
     series.push({ t: reading.t, v: reading[key] });
     if (series.length > T.historyLen) series.shift();

@@ -5,7 +5,7 @@
 // Thầy hỏi "ESP32 gửi/nhận topic nào?" -> chỉ cần mở file này.
 
 // ==================== ESP32 -> Backend (publish) ====================
-#define TOPIC_ENV             "garage/env"          // { temp, hum, gas, air }  (gas, air: ADC 0..4095)
+#define TOPIC_ENV             "garage/env"          // { temp, hum, gas, air, ir }  (ir: 4095 - ADC)
 #define TOPIC_FAN_STATE       "garage/fan/state"    // { on, mode }
 #define TOPIC_FIRE_STATE      "garage/fire/state"   // { alarm, cause: gas|temp|ir, siren, suppressed }
 

@@ -34,11 +34,19 @@ export function createSparkline(o) {
   svg.addEventListener('pointerleave', () => { hover = null; tip.style.opacity = 0; draw(); });
 
   function draw() {
-    if (!data.length || el.offsetParent === null) return; // đang ẩn thì bỏ qua
+    if (!data.length) {
+      svg.replaceChildren();
+      tip.style.opacity = 0;
+      return;
+    }
+    if (el.offsetParent === null) return; // đang ẩn thì bỏ qua
     const ph = svg.clientHeight || 96;
     const vals = data.map(d => d.v);
     let lo = Math.min(...vals) - (o.pad ?? 0), hi = Math.max(...vals) + (o.pad ?? 0);
-    if (o.threshold != null) hi = Math.max(hi, o.threshold + (o.pad ?? 0));
+    if (o.threshold != null) {
+      hi = Math.max(hi, o.threshold + (o.pad ?? 0));
+      lo = Math.min(lo, o.threshold - (o.pad ?? 0));
+    }
     if (o.floor != null) lo = Math.max(o.floor, lo);
     const x = i => (data.length > 1 ? i / (data.length - 1) : 1) * W; // 1 điểm thì vẽ ở mép phải
     const y = v => TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOT);
@@ -58,7 +66,7 @@ export function createSparkline(o) {
     const last = data[data.length - 1];
     dot.style.left = '100%';
     dot.style.top = `${y(last.v) / H * ph}px`;
-    dot.classList.toggle('over', o.threshold != null && last.v >= o.threshold);
+    dot.classList.toggle('over', o.threshold != null && (o.exclusiveThreshold ? last.v > o.threshold : last.v >= o.threshold));
     if (th) th.style.top = `${y(o.threshold) / H * ph - 17}px`;
     if (hover != null) {
       const d = data[hover], r = svg.getBoundingClientRect();
@@ -71,7 +79,13 @@ export function createSparkline(o) {
 
   return {
     el,
-    update(series) { data = series; draw(); },
+    update(series) {
+      data = series;
+      if (hover >= data.length) hover = null;
+      dot.hidden = !data.length;
+      if (th) th.hidden = !data.length;
+      draw();
+    },
     // Đổi tuỳ chọn lúc chạy, ví dụ khi người dùng sửa ngưỡng trong Cài đặt
     setOptions(next) {
       Object.assign(o, next);

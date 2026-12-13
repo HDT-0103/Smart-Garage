@@ -9,6 +9,10 @@ import { createGauge } from '../../components/ui/Gauge.js';
 
 // sub/chart là hàm để đọc ngưỡng mới nhất (có thể đổi trong Cài đặt)
 const METRICS = [
+  { key: 'ir', span: 's12', title: 'Cảm biến lửa IR', icon: 'flame',
+    sub: () => `Mức IR quy đổi · báo cháy khi vượt ${T.irFire} ADC`,
+    value: v => fmtInt(v) + '<small>ADC</small>',
+    chart: () => ({ unit: 'ADC', pad: 100, floor: 0, threshold: T.irFire, exclusiveThreshold: true, thLabel: 'Ngưỡng ' + T.irFire }) },
   { key: 'temp', title: 'Nhiệt độ', icon: 'thermometer',
     sub: () => `Cảnh báo từ ${T.tempWarn}°C · báo cháy từ ${T.tempFire}°C`,
     value: v => `${fmtDec(v)}<small>°C</small>`, chart: () => ({ unit: '°C', dec: 1, pad: 1.5 }) },
@@ -39,7 +43,7 @@ const METRICS = [
 export function createEnvPanels() {
   const panels = METRICS.map(m => {
     const el = html(`
-      <section class="panel s3">
+      <section class="panel ${m.span ?? 's3'}">
         <div class="ph-head">
           <div class="ph-ico"><i class="ph ph-${m.icon}"></i></div>
           <div><h2>${m.title}</h2><div class="sub"></div></div>
@@ -63,6 +67,7 @@ export function createEnvPanels() {
       temp: t >= T.tempFire ? 'crit' : t >= T.tempWarn ? 'warn' : '',
       hum: hm < T.humLow || hm > T.humHigh ? 'warn' : '',
       gas: g >= T.gasFire ? 'crit' : g >= T.gasFanOn ? 'warn' : '',
+      ir: latest('ir') > T.irFire ? 'crit' : '',
       air: a >= T.airFanOn ? 'warn' : '',
     };
     panels.forEach(({ m, el, chart, gauge, sub, val, tag, note }) => {

@@ -49,8 +49,7 @@ inline int   GAS_FAN_OFF     = 1200;  // quạt tắt khi MQ-2 VÀ MQ-135 đều
 inline int   AIR_FAN_OFF     = 1200;
 inline int   GAS_FIRE        = 2800;  // MQ-2 từ mức này: báo cháy
 inline float TEMP_FIRE       = 55.0;  // °C: từ mức này báo cháy
-constexpr int IR_FIRE_ADC     = -1;   // -1: đo hiệu chuẩn, chưa kích báo cháy từ IR
-constexpr bool IR_FIRE_ON_HIGH = true; // Chọn chiều so sánh sau khi đo A0
+constexpr int IR_FIRE_ADC = 2500;
 constexpr unsigned long IR_SAMPLE_MS = 250;
 
 constexpr int   LIGHT_MIN_CM    = 2;     // cm: gần hơn coi là đo lỗi

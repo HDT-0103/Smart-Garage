@@ -11,6 +11,10 @@ CREATE TABLE IF NOT EXISTS env_readings (
   air  INTEGER
 );
 ALTER TABLE env_readings ADD COLUMN IF NOT EXISTS air INTEGER; -- cho database tạo từ bản cũ
+ALTER TABLE env_readings
+  ADD COLUMN IF NOT EXISTS ir INTEGER,
+  ALTER COLUMN temp DROP NOT NULL,
+  ALTER COLUMN hum DROP NOT NULL;
 CREATE INDEX IF NOT EXISTS env_readings_t_idx ON env_readings (t);
 
 -- Mọi sự kiện thay đổi trạng thái và lệnh điều khiển, mỗi tính năng tự ghi phần của mình

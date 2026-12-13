@@ -159,7 +159,7 @@ Cắm điện ESP32 (đã nạp code). Nếu IP laptop đổi (đổi mạng WiF
 
 | Cảm biến | Cách chỉnh |
 |---|---|
-| IR phát hiện lửa (GPIO 32) | Đặt `IR_FIRE_ADC = -1`, nạp code, xem Serial in giá trị ADC khi không có lửa và khi bật lửa trước cảm biến. Đặt `IR_FIRE_ADC` ở giữa hai giá trị. Nếu có lửa làm giá trị giảm thì đặt `IR_FIRE_ON_HIGH = false`. Cảm biến cấp từ 3V3. |
+| IR phát hiện lửa (GPIO 32) | Nối AO vào GPIO 32, GND chung và cấp cảm biến từ 3V3 theo sơ đồ mạch. Mở **An toàn → Cảm biến lửa IR** để xem biểu đồ mức IR. AO của module giảm khi có tín hiệu IR. ESP32 tính mức IR bằng 4095 trừ ADC thô và bật báo cháy khi mức IR > 2500 (ADC thô < 1595). Serial Monitor (115200 baud) của bản Arduino hiển thị cả hai giá trị. |
 | MQ-2, MQ-135 | Cần làm nóng 1-2 phút sau khi cấp nguồn. Giá trị là ADC 0-4095, chưa đổi ra ppm. |
 | Siêu âm (đèn) | Đèn sáng khi có vật cách 2-20 cm, giữ sáng 3 giây sau lần phát hiện cuối (`LIGHT_MAX_CM`, `lightHoldMs`). |
 | Ngưỡng gas, nhiệt độ | Chỉnh trong tab **Cài đặt** trên web. Web gửi xuống ESP32 qua `garage/cmd/config`. ESP32 khởi động lại sẽ dùng giá trị mặc định trong code. |

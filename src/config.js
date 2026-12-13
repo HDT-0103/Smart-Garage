@@ -23,6 +23,7 @@ export const T = {
   airFanOn: 1600,      // (*) MQ-135 từ mức này: quạt tự bật
   gasFanOff: 1200,     // (*) quạt tự tắt khi MQ-2 <= mức này VÀ MQ-135 <= airFanOff
   airFanOff: 1200,     // (*)
+  irFire: 2500,
   gasFire: 2800,       // (*) MQ-2 từ mức này: báo cháy
   tempFire: 55,        // (*) °C, báo cháy
   tempWarn: 40,        // (*) °C, cảnh báo

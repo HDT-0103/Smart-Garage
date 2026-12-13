@@ -54,7 +54,7 @@ export function setSiren(enabled) {
 // { alarm, cause: 'gas' | 'temp' | 'ir', siren, suppressed }
 const CAUSES = {
   gas: () => `Khí gas (MQ-2) ${latest('gas') ?? '--'} vượt ngưỡng`,
-  ir: () => 'Cảm biến IR phát hiện tín hiệu (mô phỏng lửa)',
+  ir: () => 'Cảm biến IR phát hiện tín hiệu vượt ngưỡng',
   temp: () => `Nhiệt độ ${latest('temp') ?? '--'}°C vượt ngưỡng`,
   button: () => 'Có người nhấn nút báo cháy',
 };
@@ -62,6 +62,7 @@ const CAUSES = {
 export function applyFireState(data, { quiet = false } = {}) {
   const f = state.fire;
   if (typeof data.siren === 'boolean') f.sirenEnabled = data.siren;
+  else if (typeof data.sirenEnabled === 'boolean') f.sirenEnabled = data.sirenEnabled;
   if (typeof data.suppressed === 'boolean') f.suppressed = data.suppressed;
 
   if (data.alarm && !f.alarm) {

@@ -8,11 +8,11 @@ import { ENV_SAVE_INTERVAL_MS, RETENTION_DAYS } from '../config/env.js';
 let lastEnvSaved = 0;
 
 /** Lưu số liệu môi trường, tối đa một bản ghi mỗi ENV_SAVE_INTERVAL_MS. */
-export function saveEnvReading({ t, temp, hum, gas, air }) {
+export function saveEnvReading({ t, temp, hum, gas, air, ir }) {
   if (!isDbEnabled() || t - lastEnvSaved < ENV_SAVE_INTERVAL_MS) return;
   lastEnvSaved = t;
-  query('INSERT INTO env_readings (t, temp, hum, gas, air) VALUES (to_timestamp($1 / 1000.0), $2, $3, $4, $5)',
-    [t, temp, hum, gas, air ?? null]);
+  query('INSERT INTO env_readings (t, temp, hum, gas, air, ir) VALUES (to_timestamp($1 / 1000.0), $2, $3, $4, $5, $6)',
+    [t, temp, hum, gas, air ?? null, ir ?? null]);
 }
 
 /**
@@ -60,7 +60,7 @@ export async function getLastConfig() {
 /** Số liệu môi trường trong `minutes` phút gần nhất (cũ -> mới). */
 export async function getEnvHistory(minutes = 60, limit = 2000) {
   const res = await query(
-    `SELECT (extract(epoch FROM t) * 1000)::bigint AS t, temp, hum, gas, air
+    `SELECT (extract(epoch FROM t) * 1000)::bigint AS t, temp, hum, gas, air, ir
        FROM env_readings WHERE t > now() - make_interval(mins => $1)
       ORDER BY t DESC LIMIT $2`,
     [minutes, limit]);

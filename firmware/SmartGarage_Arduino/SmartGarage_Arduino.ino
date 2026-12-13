@@ -76,8 +76,7 @@ int gasFire = 2800;                // MQ-2 >= 2800 -> báo cháy
 int airFanOn = 1600;               // MQ-135 >= 1600 -> bật quạt
 int airFanOff = 1200;              // MQ-135 <= 1200 -> tắt quạt
 float tempFire = 55.0f;            // Nhiệt độ >= 55°C -> báo cháy
-const int IR_FIRE_ADC = -1;        // -1: đo hiệu chuẩn, chưa kích báo cháy từ IR
-const bool IR_FIRE_ON_HIGH = true; // Chọn chiều so sánh sau khi đo A0
+const int IR_FIRE_ADC = 2500;
 const unsigned long IR_SAMPLE_MS = 250;
 
 const int LIGHT_MIN_CM = 2;       // Dưới 2cm coi là nhiễu
@@ -154,10 +153,9 @@ bool sirenEnabled = true;
 bool suppressed = false; // Đã tắt từ Web nhưng gas/nhiệt vẫn còn cao
 bool redLedState = false;
 String alarmCause = "";
-bool irNow = false; // IR đang phát hiện lửa (chỉ có ý nghĩa khi đã hiệu chuẩn IR_FIRE_ADC)
 
 // Giá trị phục vụ báo cáo trên Serial
-int currentIr = -1;       // ADC đọc từ IR gần nhất
+int currentIr = 0;       // Mức IR quy đổi từ ADC 12 bit (AO giảm khi có IR)
 float currentDist = -1;   // Khoảng cách siêu âm gần nhất (cm), -1 = không nhận được phản hồi
 bool dhtLoi = false;      // Lần đọc DHT11 gần nhất bị lỗi
 unsigned long lastReport = 0;
@@ -225,7 +223,7 @@ bool dangVuotNguongChay()
 {
   bool gasCao = (currentGas >= gasFire);
   bool nhietCao = (!isnan(currentTemp) && currentTemp >= tempFire);
-  return gasCao || nhietCao;
+  return currentIr > IR_FIRE_ADC || gasCao || nhietCao;
 }
 
 void nhanLenhMqtt(char *topicPtr, byte *payload, unsigned int length)
@@ -269,7 +267,7 @@ void nhanLenhMqtt(char *topicPtr, byte *payload, unsigned int length)
       guiTrangThaiBaoChay();
       Serial.println("[BÁO CHÁY] Đã TẮT từ Web: tắt còi, tắt LED đỏ");
       if (suppressed)
-        Serial.println("  -> Gas/nhiệt vẫn trên ngưỡng cháy: tạm ngưng báo lại cho tới khi chỉ số về bình thường (IR vẫn báo được)");
+        Serial.println("  -> IR, gas hoặc nhiệt vẫn vượt ngưỡng: tạm ngưng báo lại cho tới khi chỉ số về bình thường");
     }
     return;
   }
@@ -480,9 +478,17 @@ void xuLyDenTuDong()
 }
 
 // Tính năng 3a: Đọc nhiệt độ, độ ẩm (DHT11), khí gas (MQ-2), không khí (MQ-135)
+void guiSoLieuMoiTruong();
+
 void xuLyMoiTruong()
 {
   unsigned long now = millis();
+  static unsigned long lastIrSample = 0;
+  if (now - lastIrSample >= IR_SAMPLE_MS)
+  {
+    lastIrSample = now;
+    currentIr = 4095 - analogRead(PIN_IR_FLAME);
+  }
 
   // Đọc MQ-2 và MQ-135 nhanh (200ms) để phát hiện cháy kịp thời
   if (now - lastGasRead >= GAS_INTERVAL_MS)
@@ -510,15 +516,20 @@ void xuLyMoiTruong()
     currentHum = h;
   }
 
-  // Chưa từng đọc được DHT11 hợp lệ thì chưa gửi JSON môi trường
-  if (isnan(currentTemp))
-    return;
+  guiSoLieuMoiTruong();
+}
 
+void guiSoLieuMoiTruong()
+{
   JsonDocument doc;
-  doc["temp"] = round(currentTemp * 10.0f) / 10.0f;
-  doc["hum"] = round(currentHum * 10.0f) / 10.0f;
+  if (!isnan(currentTemp))
+  {
+    doc["temp"] = round(currentTemp * 10.0f) / 10.0f;
+    doc["hum"] = round(currentHum * 10.0f) / 10.0f;
+  }
   doc["gas"] = currentGas;
   doc["air"] = currentAir;
+  doc["ir"] = currentIr;
   doc["rssi"] = WiFi.RSSI();
   guiJson("garage/env", doc);
 }
@@ -534,45 +545,15 @@ void xuLyBaoChay()
   if (suppressed && !vuotNguong)
   {
     suppressed = false;
-    Serial.println("[BÁO CHÁY] Gas/nhiệt đã về dưới ngưỡng cháy -> bỏ tạm ngưng, lần vượt ngưỡng tới sẽ báo lại");
+    Serial.println("[BÁO CHÁY] IR, gas và nhiệt đã về dưới ngưỡng cháy -> bỏ tạm ngưng, lần vượt ngưỡng tới sẽ báo lại");
   }
 
-  static unsigned long lastIrSample = 0;
-  const unsigned long now = millis();
-  if (now - lastIrSample >= IR_SAMPLE_MS)
+  if (!alarmOn && !suppressed && vuotNguong)
   {
-    lastIrSample = now;
-    const int irAdc = analogRead(PIN_IR_FLAME);
-    currentIr = irAdc;
-    if (IR_FIRE_ADC < 0)
-    {
-      // Chế độ hiệu chuẩn: chỉ in khi giá trị đổi đáng kể (>= 50) để không tràn Serial Monitor
-      static int lastIrPrinted = -1000;
-      if (abs(irAdc - lastIrPrinted) >= 50)
-      {
-        lastIrPrinted = irAdc;
-        Serial.printf("[IR] ADC=%d (hiệu chuẩn: chỉ in khi đổi >= 50)\n", irAdc);
-      }
-    }
-    else
-    {
-      irNow = IR_FIRE_ON_HIGH ? irAdc >= IR_FIRE_ADC : irAdc <= IR_FIRE_ADC;
-    }
-  }
-
-  // Kích hoạt báo cháy theo phép OR: IR HOẶC vượt ngưỡng gas/nhiệt
-  if (!alarmOn)
-  {
-    if (irNow)
-    {
-      alarmOn = true;
-      alarmCause = "ir";
-    }
-    else if (!suppressed && vuotNguong)
-    {
-      alarmOn = true;
-      alarmCause = (currentGas >= gasFire) ? "gas" : "temp";
-    }
+    alarmOn = true;
+    alarmCause = currentIr > IR_FIRE_ADC ? "ir" : (currentGas >= gasFire ? "gas" : "temp");
+    if (alarmCause == "ir")
+      guiSoLieuMoiTruong();
   }
 
   // Điều khiển còi và nhấp nháy LED đỏ mỗi 500ms
@@ -601,8 +582,8 @@ void xuLyBaoChay()
   {
     Serial.println("\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
     if (alarmCause == "ir")
-      Serial.printf("[BÁO CHÁY] KÍCH HOẠT - IR phát hiện lửa (ADC = %d, ngưỡng %s %d)\n",
-                    currentIr, IR_FIRE_ON_HIGH ? ">=" : "<=", IR_FIRE_ADC);
+      Serial.printf("[BÁO CHÁY] KÍCH HOẠT - IR phát hiện lửa (ADC = %d, ngưỡng > %d)\n",
+                    currentIr, IR_FIRE_ADC);
     else if (alarmCause == "gas")
       Serial.printf("[BÁO CHÁY] KÍCH HOẠT - Khí gas MQ-2 = %d >= %d\n", currentGas, gasFire);
     else
@@ -708,11 +689,7 @@ void inBaoCaoTrangThai()
                 currentGas, gasFanOn, gasFanOff, gasFire, danhGiaKhi(currentGas, gasFanOn, gasFanOff, gasFire));
   Serial.printf("[MQ-135]    %4d  (quạt >= %d, tắt <= %d) -> %s\n",
                 currentAir, airFanOn, airFanOff, danhGiaKhi(currentAir, airFanOn, airFanOff, -1));
-  if (IR_FIRE_ADC < 0)
-    Serial.printf("[IR]        ADC = %d  (đang hiệu chuẩn, chưa dùng để báo cháy)\n", currentIr);
-  else
-    Serial.printf("[IR]        ADC = %d  (lửa khi %s %d) -> %s\n",
-                  currentIr, IR_FIRE_ON_HIGH ? ">=" : "<=", IR_FIRE_ADC, irNow ? "PHÁT HIỆN LỬA" : "Bình thường");
+  Serial.printf("[IR] ADC thô = %d, mức IR = %d, ngưỡng > %d\n", 4095 - currentIr, currentIr, IR_FIRE_ADC);
 
   // ---- Bãi đỗ, đèn, quạt, báo cháy ----
   int soChoTrong = (slotA1Occupied ? 0 : 1) + (slotA2Occupied ? 0 : 1);
