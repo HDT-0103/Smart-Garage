@@ -5,6 +5,7 @@
 //
 // Mỗi sự kiện nhận được chỉ gọi một hàm trong src/logic/, giống như simulator.js làm ở chế độ mô phỏng.
 import { BACKEND_URL } from '../config.js';
+import { api } from './auth.js';
 import { state, notify, deviceOfRow } from '../store.js';
 import { addLog } from '../logic/log.js';
 import { ingestEnv, loadEnvHistory } from '../logic/environment.js';
@@ -70,16 +71,11 @@ export function connectBackend() {
 
 // Gửi lệnh tới backend. Trả về true nếu backend đã publish xuống MQTT.
 export async function postCommand(path, body = {}) {
-  try {
-    const res = await fetch(`${BACKEND_URL}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `HTTP ${res.status}`);
+  const res = await api(path, { method: 'POST', body }); // kèm token đăng nhập
+  if (res.ok) {
+    dispatchEvent(new CustomEvent('garage:command', { detail: { path } })); // để nhật ký thao tác tải lại
     return true;
-  } catch (err) {
-    addLog('sys', 'crit', 'warning', `Không gửi được lệnh ${path}: ${err.message}`);
-    return false;
   }
+  addLog('sys', 'crit', 'warning', `Không gửi được lệnh ${path}: ${res.data.error ?? `HTTP ${res.status}`}`);
+  return false;
 }

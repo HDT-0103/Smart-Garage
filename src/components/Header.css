@@ -27,3 +27,9 @@ button.chip:hover{border-color:var(--line-2)}
   .top{height:auto;padding:10px 16px;margin:0 -16px;flex-wrap:wrap}
   .brand{width:100%}
 }
+
+/* Tài khoản + đăng xuất */
+.acct{display:flex;align-items:center;gap:8px}
+.acct-who span{max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.acct-who i{color:var(--accent)}
+@media (max-width:760px){.acct-who{display:none}}

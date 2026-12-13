@@ -27,3 +27,17 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS events_t_idx ON events (t);
 CREATE INDEX IF NOT EXISTS events_feature_t_idx ON events (feature, t);
+
+-- Tài khoản đăng nhập web (mật khẩu băm scrypt). Xem thêm supabase/migrations/
+CREATE TABLE IF NOT EXISTS users (
+  id            BIGSERIAL PRIMARY KEY,
+  email         TEXT NOT NULL UNIQUE,
+  phone         TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_login_at TIMESTAMPTZ
+);
+
+-- Tài khoản đã thực hiện thao tác (NULL = hệ thống tự động)
+ALTER TABLE events ADD COLUMN IF NOT EXISTS user_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS events_user_t_idx ON events (user_id, t) WHERE user_id IS NOT NULL;

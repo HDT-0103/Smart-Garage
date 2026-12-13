@@ -19,17 +19,36 @@ import { LIVE, BACKEND_URL } from './config.js';
 import { startSimulator } from './services/simulator.js';
 import { connectBackend } from './services/backend.js';
 import { startAlerts } from './services/alerts.js';
+import { checkSession } from './services/auth.js';
+import { createAuthView } from './views/AuthView.js';
+import { createChatBot } from './components/ChatBot.js';
 
 // Nạp ngưỡng và tuỳ chọn đã lưu trước mọi thứ khác
 loadSettings();
 
-// Nguồn dữ liệu: backend thật nếu có địa chỉ (xem src/config.js), không thì mô phỏng.
-// Mô phỏng phải chạy trước để có dữ liệu ban đầu cho biểu đồ.
-if (LIVE) connectBackend();
-else startSimulator();
+const root = document.getElementById('app');
 
-createApp(document.getElementById('app'));
-startAlerts();
+function startDashboard() {
+  root.replaceChildren();
+  // Nguồn dữ liệu: backend thật nếu có địa chỉ (xem src/config.js), không thì mô phỏng.
+  // Mô phỏng phải chạy trước để có dữ liệu ban đầu cho biểu đồ.
+  if (LIVE) connectBackend();
+  else startSimulator();
+
+  createApp(root);
+  startAlerts();
+  document.body.append(createChatBot().el);
+  addLog('sys', 'good', 'plugs-connected', LIVE
+    ? `Hệ thống khởi động, đang kết nối backend ${BACKEND_URL}`
+    : 'Hệ thống khởi động, đang chạy dữ liệu mô phỏng');
+}
+
+// Chạy với backend thật thì phải đăng nhập trước. Chế độ mô phỏng (không có backend) vào thẳng.
+if (!LIVE) startDashboard();
+else checkSession().then(ok => {
+  if (ok) startDashboard();
+  else root.append(createAuthView({ onDone: startDashboard }).el);
+});
 
 // Viền thẻ sáng theo vị trí con trỏ
 addEventListener('pointermove', e => {
@@ -39,6 +58,3 @@ addEventListener('pointermove', e => {
   p.style.setProperty('--mx', `${e.clientX - r.left}px`);
   p.style.setProperty('--my', `${e.clientY - r.top}px`);
 }, { passive: true });
-addLog('sys', 'good', 'plugs-connected', LIVE
-  ? `Hệ thống khởi động, đang kết nối backend ${BACKEND_URL}`
-  : 'Hệ thống khởi động, đang chạy dữ liệu mô phỏng');

@@ -176,3 +176,54 @@ Cắm điện ESP32 (đã nạp code). Nếu IP laptop đổi (đổi mạng WiF
 | Mô hình 3D không hiện, chỉ thấy sơ đồ phẳng | Trình duyệt tắt WebGL. Bật tăng tốc phần cứng trong trình duyệt |
 
 Tài liệu liên quan: [ket-noi-thiet-bi.md](ket-noi-thiet-bi.md) (chân GPIO, topic MQTT), [deploy.md](deploy.md) (đưa backend lên mạng), [van-dap.md](van-dap.md) (câu hỏi → file).
+
+## 8. Database Supabase, đăng nhập và chatbot
+
+### 1. Tạo bảng trên Supabase (làm một lần)
+Các bảng nằm trong `supabase/migrations/`: `env_readings`, `events`, `users`. Cả ba bảng đều bật RLS, nên chỉ backend truy cập được.
+
+Trên Windows, `npx supabase` hay lỗi `No matching Supabase CLI binary package found for win32-x64`. Hãy cài CLI vào một thư mục riêng:
+```powershell
+npm install --prefix D:\tools\supabase-cli supabase@latest
+$sb = "D:\tools\supabase-cli\node_modules\.bin\supabase.cmd"
+& $sb login --token <access token tạo ở supabase.com/dashboard/account/tokens>
+& $sb link --project-ref <project-ref>
+& $sb db push --remote
+```
+Bước này không bắt buộc: khi khởi động, backend cũng tự tạo bảng nếu chưa có (`backend/src/storage/schema.sql`).
+
+### 2. Biến môi trường trong `backend/.env`
+| Biến | Ý nghĩa |
+|---|---|
+| `DATABASE_URL` | Supabase → **Connect** → **Session pooler**, thay `[YOUR-PASSWORD]` bằng mật khẩu database |
+| `AUTH_SECRET` | Chuỗi ngẫu nhiên để ký phiên đăng nhập. Tạo bằng `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `AUTH_TOKEN_DAYS` | Số ngày giữ đăng nhập (mặc định 7) |
+| `GEMINI_API_KEY` | Key Google Gemini (https://aistudio.google.com/apikey) |
+| `GEMINI_MODEL` | Mặc định `gemini-3.5-flash-lite` |
+
+Không bao giờ commit `backend/.env`.
+
+### 3. Đăng nhập
+- Đăng nhập chỉ bật khi web nối backend thật (`.env.local` có `VITE_BACKEND_URL`, hoặc mở `http://localhost:5173/?backend=http://localhost:3001`). Ở chế độ mô phỏng, web vào thẳng dashboard.
+- **Đăng ký:** email, số điện thoại (10 số), mật khẩu (ít nhất 8 ký tự) và nhập lại mật khẩu.
+- **Đăng nhập:** email **hoặc** số điện thoại, cùng mật khẩu. Sai 5 lần thì tài khoản bị khoá 5 phút.
+- Mật khẩu chỉ được lưu dạng băm (scrypt) trong bảng `users`.
+- Các lệnh `/api/cmd/...` và chatbot `/api/chat` bắt buộc phải đăng nhập.
+
+### 4. Chatbot
+Nút chat ở góc dưới phải. Backend gọi Gemini và gửi kèm trạng thái hầm xe hiện tại. Chatbot chỉ trả lời câu hỏi, không điều khiển thiết bị.
+
+## 9. Lịch sử thao tác và báo cáo email
+
+**Lịch sử thao tác** (tab Nhật ký): ghi lại tài khoản nào bật/tắt thiết bị, đổi ngưỡng (kèm giá trị trước và sau), đăng nhập, đăng xuất và đăng nhập sai. Dữ liệu nằm trong bảng `events`, cột `user_id`.
+
+**Báo cáo hằng ngày (Gmail)**
+1. Dùng một Gmail cá nhân và bật xác minh 2 bước tại https://myaccount.google.com/security.
+2. Tạo mật khẩu ứng dụng tại https://myaccount.google.com/apppasswords (mã 16 ký tự).
+3. Điền vào `backend/.env`:
+   ```
+   SMTP_USER=tenban@gmail.com
+   SMTP_PASS=abcdefghijklmnop
+   REPORT_TIME=20:00
+   ```
+4. Khởi động lại backend. Báo cáo 24 giờ tự gửi tới email của mọi tài khoản lúc `REPORT_TIME` (giờ Việt Nam). Nút **Gửi báo cáo ngay** nằm ở tab Cài đặt.

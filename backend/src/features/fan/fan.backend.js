@@ -28,17 +28,17 @@ export function handleFanStateMessage(data) {
   return fanState;
 }
 
-export function sendFanOn(on) {
+export function sendFanOn(on, userId = null) {
   if (typeof on !== 'boolean') return false;
   const ok = publishJson(TOPICS.cmdFan, { on });
-  if (ok) saveEvent('fan', 'command', null, { on });
+  if (ok) saveEvent('fan', 'command', null, { on }, userId);
   return ok;
 }
 
-export function sendFanMode(mode) {
+export function sendFanMode(mode, userId = null) {
   if (mode !== 'auto' && mode !== 'manual') return false;
   const ok = publishJson(TOPICS.cmdFan, { mode });
-  if (ok) saveEvent('fan', 'command', null, { mode });
+  if (ok) saveEvent('fan', 'command', null, { mode }, userId);
   return ok;
 }
 

@@ -45,19 +45,19 @@ export function handleFireStateMessage(data) {
 /**
  * Gửi lệnh tắt báo cháy từ Web/Backend xuống ESP32.
  */
-export function sendTurnOffAlarm() {
+export function sendTurnOffAlarm(userId = null) {
   const ok = publishJson(TOPICS.cmdFire, { alarm: false });
-  if (ok) saveEvent('fire', 'command', null, { alarm: false });
+  if (ok) saveEvent('fire', 'command', null, { alarm: false }, userId);
   return ok;
 }
 
 /**
  * Gửi lệnh bật/tắt còi báo động (buzzer) xuống ESP32.
  */
-export function sendSetSiren(enabled) {
+export function sendSetSiren(enabled, userId = null) {
   if (typeof enabled !== 'boolean') return false;
   const ok = publishJson(TOPICS.cmdSiren, { enabled });
-  if (ok) saveEvent('fire', 'command', null, { siren: enabled });
+  if (ok) saveEvent('fire', 'command', null, { siren: enabled }, userId);
   return ok;
 }
 

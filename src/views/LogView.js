@@ -3,6 +3,8 @@ import { html, $, setHTML } from '../utils/dom.js';
 import { state as store, ui } from '../store.js';
 import { bindSegment } from '../components/ui/controls.js';
 import { createLogList } from '../components/ui/LogList.js';
+import { createAuditPanel } from '../components/AuditPanel.js';
+import { currentUser } from '../services/auth.js';
 
 const FILTERS = [
   { value: 'all', label: 'Tất cả' },
@@ -39,6 +41,10 @@ export function createLogView() {
   const list = createLogList({ scroll: true, timeline: true, empty: 'Không có sự kiện nào thuộc mục này' });
   $('.log-main', el).append(list.el);
 
+  // Lịch sử thao tác theo tài khoản: chỉ khi đã đăng nhập (chạy với backend thật)
+  const audit = currentUser() ? createAuditPanel() : null;
+  if (audit) el.append(audit.el);
+
   // Bộ lọc nằm trong ui để tab khác có thể mở sẵn một mục (ví dụ "Lịch sử báo cháy")
   let applied = null;
   const apply = v => {
@@ -52,6 +58,7 @@ export function createLogView() {
   function update(state) {
     if (ui.logFilter !== applied) apply(ui.logFilter);
     list.update(state);
+    audit?.update();
 
     // Đếm theo nhóm cho các nút lọc
     FILTERS.forEach(f => {

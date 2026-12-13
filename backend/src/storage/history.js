@@ -17,15 +17,44 @@ export function saveEnvReading({ t, temp, hum, gas, air }) {
 
 /**
  * Lưu một sự kiện.
- * @param {string} feature  parking | lighting | fan | fire | devices
- * @param {string} action   vd car_in, alarm_on, command
+ * @param {string} feature  parking | lighting | fan | fire | devices | config | auth
+ * @param {string} action   vd car_in, alarm_on, command, login
  * @param {string|null} target  mã ô / mã thiết bị
  * @param {object} [data]
+ * @param {number|null} [userId]  tài khoản đã thao tác; null = hệ thống tự động
  */
-export function saveEvent(feature, action, target = null, data = null) {
+export function saveEvent(feature, action, target = null, data = null, userId = null) {
   if (!isDbEnabled()) return;
-  query('INSERT INTO events (feature, action, target, data) VALUES ($1, $2, $3, $4)',
-    [feature, action, target, data ? JSON.stringify(data) : null]);
+  // Thời điểm lấy ngay lúc xảy ra, không đợi tới lúc database ghi xong (thứ tự luôn đúng)
+  return query(`INSERT INTO events (t, feature, action, target, data, user_id)
+                VALUES (to_timestamp($1 / 1000.0), $2, $3, $4, $5, $6)`,
+    [Date.now(), feature, action, target, data ? JSON.stringify(data) : null, userId]);
+}
+
+/** Thao tác của người dùng (lệnh điều khiển, đổi ngưỡng, đăng nhập...), kèm email người thực hiện. */
+export async function getAudit({ userId = null, limit = 100 } = {}) {
+  const res = await query(
+    `SELECT e.id, (extract(epoch FROM e.t) * 1000)::bigint AS t, e.feature, e.action, e.target, e.data,
+            e.user_id, u.email, u.phone
+       FROM events e LEFT JOIN users u ON u.id = e.user_id
+      WHERE (e.action = 'command' OR e.feature = 'auth')
+        AND ($1::bigint IS NULL OR e.user_id = $1)
+      ORDER BY e.t DESC LIMIT $2`,
+    [userId, limit]);
+  return (res?.rows ?? []).map(r => ({ ...r, t: Number(r.t), user_id: r.user_id == null ? null : Number(r.user_id) }));
+}
+
+/** Danh sách tài khoản (cho bộ lọc nhật ký thao tác). */
+export async function getUsers() {
+  const res = await query('SELECT id, email, phone, created_at, last_login_at FROM users ORDER BY created_at');
+  return (res?.rows ?? []).map(r => ({ ...r, id: Number(r.id) }));
+}
+
+/** Bộ ngưỡng gần nhất đã gửi xuống ESP32 (để ghi giá trị trước / sau khi đổi). */
+export async function getLastConfig() {
+  const res = await query(
+    `SELECT data FROM events WHERE feature = 'config' AND action = 'command' ORDER BY t DESC LIMIT 1`);
+  return res?.rows?.[0]?.data?.after ?? null;
 }
 
 /** Số liệu môi trường trong `minutes` phút gần nhất (cũ -> mới). */

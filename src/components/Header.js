@@ -3,6 +3,7 @@ import { html, $, setHTML } from '../utils/dom.js';
 import { fmtTime, fmtDate } from '../utils/format.js';
 import { offlineDevices, knownDevices, notify } from '../store.js';
 import { prefs, saveSettings } from '../settings.js';
+import { currentUser, logout } from '../services/auth.js';
 
 const THEME_KEY = 'garage-theme';
 
@@ -20,6 +21,19 @@ export function createHeader({ navigate }) {
       <button class="icon-btn settings" aria-label="Cài đặt" title="Cài đặt"><i class="ph ph-gear-six"></i></button>
       <button class="icon-btn theme" aria-label="Đổi giao diện sáng/tối"><i class="ph ph-moon"></i></button>
     </header>`);
+
+  // Tài khoản đang đăng nhập (chỉ có khi chạy với backend thật)
+  const user = currentUser();
+  if (user) {
+    const acc = html(`
+      <div class="acct">
+        <span class="chip acct-who" title="${user.phone}"><i class="ph ph-user-circle"></i><span></span></span>
+        <button class="icon-btn logout" aria-label="Đăng xuất" title="Đăng xuất"><i class="ph ph-sign-out"></i></button>
+      </div>`);
+    $('.acct-who span', acc).textContent = user.email;
+    $('.logout', acc).addEventListener('click', () => { if (confirm('Đăng xuất khỏi bảng điều khiển?')) logout(); });
+    el.append(acc);
+  }
 
   // Đồng hồ
   const clock = $('.clock', el);

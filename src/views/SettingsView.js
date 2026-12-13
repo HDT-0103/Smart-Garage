@@ -7,6 +7,8 @@ import { prefs, saveSettings, resetThresholds, validateThresholds, DEFAULTS } fr
 import { sendCommand } from '../services/device.js';
 import { addLog } from '../logic/log.js';
 import { notifyPermission, requestNotifyPermission, playTestSound } from '../services/alerts.js';
+import { createNotifyPanel } from '../components/NotifyPanel.js';
+import { currentUser } from '../services/auth.js';
 
 // Các ô nhập ngưỡng, chia nhóm. scale: hệ số đổi giữa giá trị hiển thị và giá trị lưu.
 const GROUPS = [
@@ -109,6 +111,9 @@ export function createSettingsView() {
         </div>
       </div>
     </section>`);
+
+  // Báo cáo email: chỉ khi đã đăng nhập (chạy với backend thật)
+  if (currentUser()) $('.set-side', el).prepend(createNotifyPanel().el);
 
   const k = name => $(`[data-k="${name}"]`, el);
   const field = id => $(`[data-field="${id}"]`, el);

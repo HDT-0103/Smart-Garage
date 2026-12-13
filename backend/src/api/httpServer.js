@@ -6,11 +6,14 @@ import http from 'node:http';
 import { handleRoute } from './routes.js';
 import { openEventStream } from './events.js';
 import { safeParseJson } from '../core/mqttClient.js';
+import { verifyAuthHeader } from './auth.js';
+
+const MAX_BODY = 64 * 1024; // 64 KB là đủ cho mọi API
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   // Chrome hỏi thêm header này khi trang HTTPS công khai (Vercel) gọi vào máy trong mạng nội bộ
   'Access-Control-Allow-Private-Network': 'true',
 };
@@ -18,7 +21,10 @@ const CORS = {
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     let body = '';
-    req.on('data', chunk => { body += chunk; });
+    req.on('data', chunk => {
+      body += chunk;
+      if (body.length > MAX_BODY) { req.destroy(); resolve({}); }
+    });
     req.on('end', () => resolve(safeParseJson(body) ?? {}));
     req.on('error', reject);
   });
@@ -38,7 +44,8 @@ export function startHttpServer(port) {
 
     const url = new URL(req.url, 'http://localhost');
     const body = req.method === 'POST' ? await readJsonBody(req) : {};
-    const out = await handleRoute({ method: req.method, path: url.pathname, params: url.searchParams, body });
+    const auth = verifyAuthHeader(req.headers.authorization); // null nếu chưa đăng nhập
+    const out = await handleRoute({ method: req.method, path: url.pathname, params: url.searchParams, body, auth });
 
     if (out.stream) return openEventStream(req, res, CORS);
     return sendJson(res, out.status, out.data);

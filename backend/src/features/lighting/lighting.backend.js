@@ -54,14 +54,14 @@ export function handleLightStateMessage(slotId, data) {
  * @param {string} slotId
  * @param {{ on?: boolean, mode?: 'auto' | 'manual' }} cmd
  */
-export function sendLightCommand(slotId, cmd) {
+export function sendLightCommand(slotId, cmd, userId = null) {
   if (!lights[slotId]) return false;
   const payload = {};
   if (cmd?.mode === 'auto' || cmd?.mode === 'manual') payload.mode = cmd.mode;
   if (typeof cmd?.on === 'boolean') payload.on = cmd.on;
   if (Object.keys(payload).length === 0) return false;
   const ok = publishJson(TOPICS.cmdLight(slotId), payload);
-  if (ok) saveEvent('lighting', 'command', slotId, payload);
+  if (ok) saveEvent('lighting', 'command', slotId, payload, userId);
   return ok;
 }
 
@@ -70,11 +70,11 @@ export function sendLightCommand(slotId, cmd) {
  * @param {'auto' | 'manual'} mode
  * @param {boolean} on
  */
-export function sendAllLightsCommand(mode, on = false) {
+export function sendAllLightsCommand(mode, on = false, userId = null) {
   if (mode !== 'auto' && mode !== 'manual') return false;
   const payload = mode === 'auto' ? { mode: 'auto' } : { mode: 'manual', on: Boolean(on) };
   const ok = publishJson(TOPICS.cmdLightAll, payload);
-  if (ok) saveEvent('lighting', 'command', 'all', payload);
+  if (ok) saveEvent('lighting', 'command', 'all', payload, userId);
   return ok;
 }
 

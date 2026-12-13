@@ -1,0 +1,31 @@
+/* Lịch sử thao tác theo tài khoản */
+.audit{margin-top:16px}
+.audit-tools{display:flex;align-items:center;gap:8px}
+.audit-user{height:36px;max-width:240px;padding:0 32px 0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px}
+.audit-user:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.audit-refresh.spin i{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.audit-list{display:grid;gap:2px;max-height:480px;overflow-y:auto;margin-top:6px}
+.audit-empty{margin:0;padding:22px 0;text-align:center;font-size:13px;color:var(--muted)}
+.audit-empty.err{color:var(--crit)}
+.audit-day{position:sticky;top:0;z-index:1;padding:10px 0 6px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--surface)}
+.audit-row{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:12px;padding:9px 10px;border-radius:12px;transition:background .2s}
+.audit-row:hover{background:var(--surface-2)}
+.a-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px;color:var(--accent);background:var(--accent-soft)}
+.audit-row.warn .a-ico{color:var(--warn);background:var(--warn-soft)}
+.audit-row.crit .a-ico{color:var(--crit);background:var(--crit-soft)}
+.a-main{min-width:0;display:grid;gap:3px}
+.a-text{font-size:13.5px;line-height:1.45}
+.a-text b{font-weight:600;color:var(--text)}
+.who{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who i{font-size:14px;color:var(--accent)}
+.who.me{color:var(--accent-ink)}
+.who.none{color:var(--muted)}
+.who.none i{color:var(--muted)}
+.audit-row time{font-size:12px;color:var(--muted)}
+@media (max-width:640px){
+  .audit .ph-head{flex-wrap:wrap}
+  .audit-tools{width:100%}
+  .audit-user{flex:1;max-width:none}
+}

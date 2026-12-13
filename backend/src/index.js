@@ -14,6 +14,7 @@ import { startHttpServer } from './api/httpServer.js';
 import { initDb } from './storage/db.js';
 import { getEnvHistory, deleteOldData } from './storage/history.js';
 import { restoreEnvHistory } from './features/environment/environment.backend.js';
+import { startReportScheduler } from './features/notify/notify.backend.js';
 
 // 1. Database: nối trước để lịch sử biểu đồ có sẵn khi web mở
 if (await initDb()) {
@@ -38,3 +39,6 @@ connectMqtt({
 
 // 3. HTTP: API cho web
 startHttpServer(HTTP_PORT);
+
+// 4. Báo cáo hằng ngày qua email
+startReportScheduler();
