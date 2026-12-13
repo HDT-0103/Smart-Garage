@@ -6,7 +6,7 @@ Dự án có 3 phần, mỗi phần một thư mục:
 
 | Phần | Thư mục | Chạy ở đâu |
 |---|---|---|
-| **Mạch ESP32** (firmware) | [`firmware/`](firmware/) | Nạp xuống ESP32 bằng PlatformIO |
+| **Mạch ESP32** (firmware) | [`firmware/`](firmware/) | Nạp xuống ESP32 bằng Arduino IDE (1 file `.ino`) hoặc PlatformIO |
 | **Backend** | [`backend/`](backend/) | Node.js trên laptop |
 | **Web dashboard** | `index.html`, `src/` (thư mục gốc, để Vercel build) | Vercel, hoặc `npm run dev` |
 
@@ -18,14 +18,19 @@ ESP32 + cảm biến --MQTT--> broker (Mosquitto / HiveMQ) --MQTT--> Backend --S
 ESP32 <--MQTT-- broker <--MQTT-- Backend <--POST /api/cmd-- Web (bấm nút)
 ```
 
+- **Cài đặt và chạy từ đầu (phần mềm, thư viện, nạp ESP32, xử lý lỗi):** xem [docs/huong-dan-chay.md](docs/huong-dan-chay.md)
 - **Thầy hỏi tính năng nào thì mở file nào:** xem [docs/van-dap.md](docs/van-dap.md)
 - **Linh kiện, topic MQTT, cách nối mạch:** xem [docs/ket-noi-thiet-bi.md](docs/ket-noi-thiet-bi.md)
 - **Deploy backend lên mạng + lưu dữ liệu (HiveMQ Cloud, Render, Supabase):** xem [docs/deploy.md](docs/deploy.md)
 
 ## Chạy nhanh
 
+Lần đầu cài máy, làm theo [docs/huong-dan-chay.md](docs/huong-dan-chay.md). Chỉ xem giao diện thì chỉ cần `npm install && npm run dev`.
+
 ```bash
-# 1. MQTT broker (cài một lần: brew install mosquitto)
+# 1. MQTT broker
+#    Windows: "C:\Program Files\mosquitto\mosquitto.exe" -c backend/mosquitto/mosquitto.conf -v
+#    macOS (brew install mosquitto):
 mosquitto -c backend/mosquitto/mosquitto.conf -v
 
 # 2. Backend
@@ -103,6 +108,7 @@ src/                              WEB DASHBOARD (Vite + JS thuần)
 render.yaml                       Cấu hình deploy backend lên Render
 
 docs/
+  huong-dan-chay.md               Cài đặt, thư viện, chạy và xử lý lỗi từ đầu
   van-dap.md                      Bảng tra: câu hỏi -> file
   ket-noi-thiet-bi.md             Linh kiện, topic MQTT, chạy cả hệ thống
   deploy.md                       Deploy backend + broker + database lên mạng

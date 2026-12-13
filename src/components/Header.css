@@ -1,20 +1,29 @@
-.top{display:flex;align-items:center;gap:12px;height:64px}
+/* Header dính trên đầu trang, nền kính mờ */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;height:72px;margin:0 -24px;padding:0 24px;
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+  border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
-.mark{width:36px;height:36px;border-radius:10px;background:var(--text);color:var(--bg);display:grid;place-items:center;font-size:20px}
-.brand h1{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.mark{position:relative;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px;color:#fff;
+  background:linear-gradient(135deg,var(--accent) 0%,var(--accent-2) 100%);box-shadow:0 8px 22px -8px color-mix(in srgb,var(--accent) 70%,transparent), inset 0 1px 0 rgb(255 255 255 / .35)}
+.brand h1{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.brand h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand p{font-size:12.5px;color:var(--muted)}
 .clock{font-size:13px;color:var(--text-2);margin:0 4px}
-.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;color:var(--text-2);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;color:var(--text-2);white-space:nowrap;transition:border-color .2s,background .2s}
+.chip i{font-size:14px}
+.chip.source i{color:var(--accent)}
 .chip.dev i{color:var(--good)}
-.chip.dev.bad{background:var(--crit-soft);border-color:color-mix(in srgb,var(--crit) 30%,transparent);color:var(--crit)}
+button.chip:hover{border-color:var(--line-2)}
+.chip.dev.bad{background:var(--crit-soft);border-color:color-mix(in srgb,var(--crit) 35%,transparent);color:var(--crit)}
 .chip.dev.bad i{color:var(--crit)}
-.chip.source.bad{background:var(--crit-soft);border-color:color-mix(in srgb,var(--crit) 30%,transparent);color:var(--crit)}
-.icon-btn{width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:17px;color:var(--text-2)}
-.icon-btn:hover{color:var(--text)}
-.icon-btn.active,.chip.dev.active{background:var(--text);color:var(--bg);border-color:transparent}
+.chip.source.bad{background:var(--crit-soft);border-color:color-mix(in srgb,var(--crit) 35%,transparent);color:var(--crit)}
+.chip.source.bad i{color:var(--crit)}
+.icon-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:17px;color:var(--text-2);transition:color .2s,border-color .2s,background .2s}
+.icon-btn:hover{color:var(--text);border-color:var(--line-2)}
+.icon-btn.active,.chip.dev.active{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--on-accent);border-color:transparent}
 .chip.dev.active i{color:inherit}
 @media (max-width:900px){.top .chip:not(.dev),.clock{display:none}}
 @media (max-width:767px){
-  .top{height:auto;padding:8px 0;flex-wrap:wrap}
+  .top{height:auto;padding:10px 16px;margin:0 -16px;flex-wrap:wrap}
   .brand{width:100%}
 }

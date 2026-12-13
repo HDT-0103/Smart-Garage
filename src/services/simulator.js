@@ -124,7 +124,7 @@ function motionTick() {
   });
   SLOT_IDS.forEach(id => {
     if (slotDown(id)) return; // thiết bị khu này mất mạng, web không nhận được số đo
-    onMotion(id, Math.round(near.has(id) ? rnd(2, 5) : rnd(250, 380)));
+    onMotion(id, Math.round(near.has(id) ? rnd(4, 18) : rnd(250, 380)));
     const s = state.slots[id];
     s.field = Math.round((s.occupied ? T.fieldCar : T.fieldEmpty) + rnd(-4, 4));
   });

@@ -1,44 +1,43 @@
 /*
-  Design tokens.
-  Shape rule: panels 16px, inner tiles and map cells 12px, every control (button, switch, segment, tab, chip) is full pill.
-  Color rule: one accent (blue). Green / amber / red are reserved for status and always ship with an icon or label.
-  Lamp yellow is only used to draw a lit lamp.
-  Dark values are declared twice: OS setting (media query) and the manual toggle (data-theme).
+  Design tokens: tông xanh than (navy) + xanh ngọc (teal).
+  Shape rule: panels 18px, inner tiles and map cells 12px, every control (button, switch, segment, tab, chip) is full pill.
+  Color rule: một màu nhấn (teal, chuyển sang xanh trời ở gradient). Xanh lá / vàng / đỏ chỉ dùng cho trạng thái,
+  luôn đi kèm icon hoặc chữ. Vàng đèn (lamp) chỉ dùng để vẽ đèn đang sáng.
+  Mặc định là giao diện tối (xanh than). Nút trên header chuyển sang sáng: data-theme="light".
 */
 :root{
-  color-scheme: light;
-  --bg:#f3f4f6; --surface:#fcfcfd; --surface-2:#f0f1f4; --line:#e2e4e9;
-  --text:#17181c; --text-2:#4d5059; --muted:#6b6f7a;
-  --accent:#2a78d6; --accent-soft:#e3eefb;
-  --good:#0a8a0a; --good-soft:#e2f3e2; --good-line:#9fd29f;
-  --warn:#b97f00; --warn-soft:#fdf3dc;
-  --crit:#d03b3b; --crit-soft:#fbe6e6;
-  --occ:#e3e4e8; --occ-line:#cfd1d7;
-  --lamp:#f2b31c; --lamp-soft:#fdf1cf; --lamp-ink:#8a5d00;
-  --shadow:0 1px 2px rgb(30 40 60 / .05), 0 8px 24px -12px rgb(30 40 60 / .12);
+  --aurora-1:rgb(45 212 191 / .10); --aurora-2:rgb(56 189 248 / .09); --aurora-3:rgb(99 102 241 / .07);
+  --font-num:"Space Grotesk","Be Vietnam Pro",system-ui,sans-serif;
+  color-scheme: dark;
+  --bg:#06101d; --bg-2:#0a1828;
+  --surface:#0d1b2d; --surface-2:#132539; --surface-3:#1a2f47; --line:#1e344f; --line-2:#28456a;
+  --text:#eaf4fb; --text-2:#aec2d8; --muted:#7a92ad;
+  --accent:#2dd4bf; --accent-2:#38bdf8; --accent-ink:#5eead4; --on-accent:#03201d;
+  --accent-soft:rgb(45 212 191 / .13);
+  --good:#34d399; --good-soft:rgb(52 211 153 / .13); --good-line:rgb(52 211 153 / .45);
+  --warn:#fbbf24; --warn-soft:rgb(251 191 36 / .13);
+  --crit:#f87171; --crit-soft:rgb(248 113 113 / .14);
+  --occ:#1b2d44; --occ-line:#2b4566;
+  --lamp:#fbbf24; --lamp-soft:rgb(251 191 36 / .15); --lamp-ink:#fcd34d;
+  --page-glow-1:rgb(45 212 191 / .10); --page-glow-2:rgb(56 189 248 / .08);
+  --shadow:0 1px 0 rgb(255 255 255 / .03) inset, 0 1px 2px rgb(0 0 0 / .35), 0 12px 32px -16px rgb(0 0 0 / .6);
+  --shadow-lg:0 30px 60px -30px rgb(0 0 0 / .7), 0 10px 24px -12px rgb(0 0 0 / .45);
   --ease:cubic-bezier(.16,1,.3,1);
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme: dark;
-    --bg:#121316; --surface:#1a1b1f; --surface-2:#22242a; --line:#2e3037;
-    --text:#f1f2f4; --text-2:#c2c5cc; --muted:#9a9ea8;
-    --accent:#3987e5; --accent-soft:#1c2c42;
-    --good:#2fb52f; --good-soft:#15291a; --good-line:#25592b;
-    --warn:#fab219; --warn-soft:#2e2614; --crit:#e66767; --crit-soft:#341b1c;
-    --occ:#2a2c32; --occ-line:#3a3d45;
-    --lamp:#fab219; --lamp-soft:#3a3016; --lamp-ink:#fac550;
-    --shadow:0 1px 2px rgb(0 0 0 / .3), 0 8px 24px -12px rgb(0 0 0 / .5);
-  }
-}
-:root[data-theme="dark"]{
-  color-scheme: dark;
-  --bg:#121316; --surface:#1a1b1f; --surface-2:#22242a; --line:#2e3037;
-  --text:#f1f2f4; --text-2:#c2c5cc; --muted:#9a9ea8;
-  --accent:#3987e5; --accent-soft:#1c2c42;
-  --good:#2fb52f; --good-soft:#15291a; --good-line:#25592b;
-  --warn:#fab219; --warn-soft:#2e2614; --crit:#e66767; --crit-soft:#341b1c;
-  --occ:#2a2c32; --occ-line:#3a3d45;
-  --lamp:#fab219; --lamp-soft:#3a3016; --lamp-ink:#fac550;
-  --shadow:0 1px 2px rgb(0 0 0 / .3), 0 8px 24px -12px rgb(0 0 0 / .5);
+:root[data-theme="light"]{
+  --aurora-1:rgb(45 212 191 / .10); --aurora-2:rgb(56 189 248 / .08); --aurora-3:rgb(99 102 241 / .04);
+  color-scheme: light;
+  --bg:#eef3f8; --bg-2:#e6edf5;
+  --surface:#ffffff; --surface-2:#f2f6fa; --surface-3:#e8eff6; --line:#dae3ed; --line-2:#c6d4e3;
+  --text:#0b1b2e; --text-2:#3d5370; --muted:#65788f;
+  --accent:#0d9488; --accent-2:#0284c7; --accent-ink:#0f766e; --on-accent:#ffffff;
+  --accent-soft:#d5f5f0;
+  --good:#059669; --good-soft:#dcf5ea; --good-line:#8fd9b8;
+  --warn:#b45309; --warn-soft:#fdf0d5;
+  --crit:#dc2626; --crit-soft:#fde4e4;
+  --occ:#e4eaf1; --occ-line:#cbd5e1;
+  --lamp:#f59e0b; --lamp-soft:#fdf1cf; --lamp-ink:#92400e;
+  --page-glow-1:rgb(13 148 136 / .08); --page-glow-2:rgb(2 132 199 / .07);
+  --shadow:0 1px 2px rgb(15 35 60 / .05), 0 10px 28px -14px rgb(15 35 60 / .18);
+  --shadow-lg:0 30px 60px -30px rgb(11 27 46 / .45), 0 10px 24px -12px rgb(11 27 46 / .2);
 }

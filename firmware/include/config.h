@@ -54,7 +54,7 @@ constexpr bool IR_FIRE_ON_HIGH = true; // Chọn chiều so sánh sau khi đo A0
 constexpr unsigned long IR_SAMPLE_MS = 250;
 
 constexpr int   LIGHT_MIN_CM    = 2;     // cm: gần hơn coi là đo lỗi
-constexpr int   LIGHT_DIST_CM   = 5;     // cm: vật trong 2..5 cm coi là có người/xe
+constexpr int   LIGHT_DIST_CM   = 20;    // cm: vật trong 2..20 cm coi là có người/xe
 inline unsigned long LIGHT_HOLD_MS = 3000; // ms: giữ đèn sáng 3 giây sau lần phát hiện cuối
 
 constexpr int   FIELD_EMPTY_UT  = 48;    // giá trị hiển thị trên web khi ô trống (Hall chỉ cho có/không)

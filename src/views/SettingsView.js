@@ -1,6 +1,6 @@
 import './SettingsView.css';
-import { html, $, setText } from '../utils/dom.js';
-import { notify } from '../store.js';
+import { html, $, setText, setHTML } from '../utils/dom.js';
+import { notify, latest } from '../store.js';
 import { T } from '../config.js';
 import { fmtTime } from '../utils/format.js';
 import { prefs, saveSettings, resetThresholds, validateThresholds, DEFAULTS } from '../settings.js';
@@ -10,16 +10,16 @@ import { notifyPermission, requestNotifyPermission, playTestSound } from '../ser
 
 // Các ô nhập ngưỡng, chia nhóm. scale: hệ số đổi giữa giá trị hiển thị và giá trị lưu.
 const GROUPS = [
-  { title: 'Khí gas (MQ-2)', icon: 'cloud-warning', fields: [
+  { title: 'Khí gas (MQ-2)', icon: 'cloud-warning', bars: ['gas'], fields: [
     { key: 'gasFanOn', label: 'Bật quạt từ', unit: 'ADC' },
     { key: 'gasFanOff', label: 'Tắt quạt khi bằng hoặc dưới', unit: 'ADC' },
     { key: 'gasFire', label: 'Báo cháy từ', unit: 'ADC' },
   ]},
-  { title: 'Không khí (MQ-135)', icon: 'wind', fields: [
+  { title: 'Không khí (MQ-135)', icon: 'wind', bars: ['air'], fields: [
     { key: 'airFanOn', label: 'Bật quạt từ', unit: 'ADC' },
     { key: 'airFanOff', label: 'Tắt quạt khi bằng hoặc dưới', unit: 'ADC' },
   ]},
-  { title: 'Nhiệt độ và độ ẩm', icon: 'thermometer', fields: [
+  { title: 'Nhiệt độ và độ ẩm', icon: 'thermometer', bars: ['temp', 'hum'], fields: [
     { key: 'tempWarn', label: 'Cảnh báo nhiệt độ từ', unit: '°C' },
     { key: 'tempFire', label: 'Báo cháy từ', unit: '°C' },
     { key: 'humLow', label: 'Độ ẩm dễ chịu từ', unit: '%' },
@@ -30,6 +30,14 @@ const GROUPS = [
   ]},
 ];
 const FIELDS = GROUPS.flatMap(g => g.fields);
+
+// Thanh vùng màu: cách ngưỡng (đang nhập) chia thang đo, vạch trắng là số đo hiện tại
+const BARS = {
+  gas: { label: 'MQ-2', unit: 'ADC', max: 4095, zones: v => [[v.gasFanOff, 'good'], [v.gasFanOn, 'mid'], [v.gasFire, 'warn'], [4095, 'crit']] },
+  air: { label: 'MQ-135', unit: 'ADC', max: 4095, zones: v => [[v.airFanOff, 'good'], [v.airFanOn, 'mid'], [4095, 'warn']] },
+  temp: { label: 'Nhiệt độ', unit: '°C', max: 80, dec: 1, zones: v => [[v.tempWarn, 'good'], [v.tempFire, 'warn'], [80, 'crit']] },
+  hum: { label: 'Độ ẩm', unit: '%', max: 100, zones: v => [[v.humLow, 'warn'], [v.humHigh, 'good'], [100, 'warn']] },
+};
 
 const fieldHTML = (id, label, unit, extra = '') => `
   <div class="field" data-field="${id}">
@@ -51,6 +59,7 @@ export function createSettingsView() {
             ${GROUPS.map(g => `
               <fieldset class="set-group">
                 <legend><i class="ph ph-${g.icon}"></i>${g.title}</legend>
+                ${(g.bars ?? []).map(b => `<div class="zbar" data-bar="${b}"></div>`).join('')}
                 <div class="set-fields">
                   ${g.fields.map(f => fieldHTML(f.key, f.label, f.unit, 'type="number" inputmode="decimal" step="any"')).join('')}
                 </div>
@@ -110,6 +119,32 @@ export function createSettingsView() {
     $('input', f).toggleAttribute('aria-invalid', !!msg);
   };
 
+  const drawBars = () => {
+    const v = Object.fromEntries(FIELDS.map(f => {
+      const n = parseFloat($(`#set-${f.key}`, el).value.replace(',', '.'));
+      return [f.key, Number.isFinite(n) ? n * (f.scale ?? 1) : T[f.key]];
+    }));
+    el.querySelectorAll('[data-bar]').forEach(node => {
+      const b = BARS[node.dataset.bar], cur = latest(node.dataset.bar);
+      let from = 0;
+      const zones = b.zones(v).map(([to, kind]) => {
+        const l = Math.max(0, Math.min(100, from / b.max * 100)), r = Math.max(l, Math.min(100, to / b.max * 100));
+        from = Math.max(from, to);
+        return `<i class="${kind}" style="left:${l}%;width:${r - l}%"></i>`;
+      }).join('');
+      const pos = cur == null ? null : Math.min(100, Math.max(0, cur / b.max * 100));
+      const val = cur == null ? '--' : b.dec ? cur.toFixed(b.dec).replace('.', ',') : Math.round(cur);
+      setHTML(node, `<div class="zb-top"><span>${b.label}</span><b class="num">Hiện tại ${val} ${b.unit}</b></div>
+        <div class="zb-track">${zones}${pos == null ? '' : `<span class="zb-now" style="left:${pos}%"></span>`}</div>
+        <div class="zb-axis"><span>0</span><span>${b.max} ${b.unit}</span></div>`);
+    });
+  };
+  el.addEventListener('input', e => { if (e.target.closest('.thresholds')) drawBars(); });
+  const savedOk = (node, msg) => {
+    setHTML(node, `<i class="ph-fill ph-check-circle"></i>${msg}`);
+    node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop');
+  };
+
   /* ---------- Ngưỡng ---------- */
   const thForm = $('.thresholds', el), thSaved = $('.saved', thForm);
   const fillThresholds = () => FIELDS.forEach(f => { $(`#set-${f.key}`, el).value = T[f.key] / (f.scale ?? 1); });
@@ -127,7 +162,7 @@ export function createSettingsView() {
     saveSettings(values);
     sendCommand({ config: values });
     addLog('sys', 'on', 'sliders-horizontal', 'Đã cập nhật ngưỡng cảnh báo');
-    setText(thSaved, `Đã lưu lúc ${fmtTime(Date.now())}`);
+    savedOk(thSaved, `Đã lưu và gửi xuống ESP32 lúc ${fmtTime(Date.now())}`);
     notify();
   });
 
@@ -137,7 +172,8 @@ export function createSettingsView() {
     FIELDS.forEach(f => setError(f.key, null));
     sendCommand({ config: Object.fromEntries(FIELDS.map(f => [f.key, T[f.key]])) });
     addLog('sys', '', 'arrow-counter-clockwise', 'Đã khôi phục ngưỡng mặc định');
-    setText(thSaved, 'Đã khôi phục mặc định');
+    savedOk(thSaved, 'Đã khôi phục mặc định');
+    drawBars();
     notify();
   });
 
@@ -155,7 +191,7 @@ export function createSettingsView() {
     saveSettings({ pin: v('pinNew') });
     addLog('sys', 'on', 'key', 'Đã đổi mã PIN');
     pinForm.reset();
-    setText(pinSaved, `Đã đổi lúc ${fmtTime(Date.now())}`);
+    savedOk(pinSaved, `Đã đổi lúc ${fmtTime(Date.now())}`);
   });
 
   /* ---------- Thông báo ---------- */
@@ -168,6 +204,7 @@ export function createSettingsView() {
   k('test').addEventListener('click', playTestSound);
 
   function update() {
+    drawBars();
     const perm = notifyPermission();
     k('notify').setAttribute('aria-checked', prefs.notify && perm === 'granted');
     k('notify').disabled = perm === 'unsupported' || perm === 'denied';

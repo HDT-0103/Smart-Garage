@@ -1,7 +1,7 @@
 /* Reset, khung trang và các khối bố cục dùng chung */
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--text);font-family:"Be Vietnam Pro",system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100dvh}
+body{background:radial-gradient(1100px 600px at 0% -10%,var(--page-glow-1),transparent 60%),radial-gradient(900px 500px at 100% 0%,var(--page-glow-2),transparent 60%),var(--bg);background-attachment:fixed;color:var(--text);font-family:"Be Vietnam Pro",system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100dvh}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:disabled{cursor:not-allowed;opacity:.5}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -17,12 +17,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:700px){.s3{grid-column:span 12}}
 
 /* Panel */
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px;min-width:0}
+.panel{background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 100%,transparent),color-mix(in srgb,var(--surface) 92%,var(--bg)));border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px;min-width:0}
 .ph-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.ph-head > div:not(.ph-ico):not(.right){flex:1 1 160px;min-width:0}
 .ph-head h2{font-size:15px;font-weight:600}
 .ph-head .sub{font-size:12.5px;color:var(--muted)}
 .ph-head .right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.ph-ico{width:32px;height:32px;border-radius:999px;background:var(--surface-2);display:grid;place-items:center;font-size:17px;color:var(--text-2);flex:none}
+.ph-ico{width:36px;height:36px;border-radius:11px;background:var(--accent-soft);display:grid;place-items:center;font-size:18px;color:var(--accent-ink);flex:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)}
 
 /* Hàng điều khiển: nhãn trái, control phải */
 .ctl-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -38,6 +39,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fact .v small{font-size:12px;font-weight:500;color:var(--muted);margin-left:2px}
 
 /* Số lớn */
+.hero-num,.big-val,.kpi .v,.hstat b,.gauge .g-val b,.gc-rows dd{font-family:var(--font-num)}
 .hero-num{font-size:34px;font-weight:600;letter-spacing:-.04em;line-height:1}
 .hero-num span{font-size:15px;color:var(--muted);font-weight:500;letter-spacing:0;margin-left:4px}
 .big-val{font-size:36px;font-weight:600;letter-spacing:-.03em;margin:4px 0 2px;line-height:1.1}
@@ -63,7 +65,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sw.lon{background:var(--lamp-soft);border-color:var(--lamp)}
 .sw.loff{background:var(--surface-2);border-color:var(--line)}
 
-.link{color:var(--accent);font-weight:500;font-size:13px}
+.link{color:var(--accent-ink);font-weight:600;font-size:13px}
+.link:hover{text-decoration:underline;text-underline-offset:3px}
 
 /* Giá trị cũ do thiết bị mất kết nối */
 .stale-val{opacity:.45}
@@ -73,3 +76,45 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 }
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* Nền cực quang: vài quầng màu trôi rất chậm phía sau trang */
+body::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;will-change:transform;
+  background:
+    radial-gradient(32% 26% at 22% 24%,var(--aurora-1),transparent 70%),
+    radial-gradient(28% 24% at 78% 30%,var(--aurora-2),transparent 70%),
+    radial-gradient(36% 26% at 48% 82%,var(--aurora-3),transparent 70%)}
+@media (prefers-reduced-motion: no-preference){
+  body::before{animation:aurora 38s ease-in-out infinite alternate}
+  /* Thẻ hiện lần lượt khi mở tab */
+  .view>:not(.kpis):not(.grid),.kpis>*,.grid>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) backwards}
+  .kpis>:nth-child(1){animation-delay:.08s}
+  .kpis>:nth-child(2){animation-delay:.14s}
+  .kpis>:nth-child(3){animation-delay:.2s}
+  .kpis>:nth-child(4){animation-delay:.26s}
+  .grid>:nth-child(1){animation-delay:.1s}
+  .grid>:nth-child(2){animation-delay:.18s}
+  .grid>:nth-child(3){animation-delay:.26s}
+  .grid>:nth-child(4){animation-delay:.34s}
+  .grid>:nth-child(n+5){animation-delay:.42s}
+}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes aurora{
+  0%{transform:translate3d(0,0,0) rotate(0deg)}
+  50%{transform:translate3d(5%,-4%,0) rotate(10deg)}
+  100%{transform:translate3d(-4%,5%,0) rotate(-8deg)}
+}
+
+/* Viền thẻ sáng theo con trỏ (biến --mx/--my do main.js đặt) */
+@media (hover:hover){
+  .panel:not(.alarm):not(.lit):not([data-lv="warn"]):not([data-lv="crit"]):not([data-lv="lost"]):hover{border-color:transparent;background:
+    radial-gradient(260px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--accent) 7%,transparent),transparent 70%) padding-box,
+    linear-gradient(180deg,var(--surface),color-mix(in srgb,var(--surface) 92%,var(--bg))) padding-box,
+    radial-gradient(300px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--accent) 75%,transparent),var(--line) 75%) border-box}
+}
+
+/* Panel đổi màu theo mức nguy hiểm (data-lv do view đặt) */
+.panel[data-lv="warn"]{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--warn) 9%,var(--surface)),var(--surface))}
+.panel[data-lv="crit"],.panel[data-lv="lost"]{border-color:color-mix(in srgb,var(--crit) 50%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--crit) 10%,var(--surface)),var(--surface))}
+.panel[data-lv="warn"] .ph-ico{color:var(--warn);background:var(--warn-soft)}
+.panel[data-lv="crit"] .ph-ico,.panel[data-lv="lost"] .ph-ico{color:var(--crit);background:var(--crit-soft)}
+.panel[data-lv] {transition:background .5s,border-color .5s}

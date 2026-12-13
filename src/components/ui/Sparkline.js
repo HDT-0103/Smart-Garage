@@ -20,10 +20,10 @@ export function createSparkline(o) {
   const el = document.createElement('div');
   el.className = 'chart' + (o.tall ? ' tall' : '');
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"></svg>
-    <div class="tip"></div>
+    <div class="tip"></div><i class="end-dot"></i>
     ${o.thLabel ? `<span class="th">${o.thLabel}</span>` : ''}
     <div class="axis-x"><span>2 phút trước</span><span>Bây giờ</span></div>`;
-  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), th = el.querySelector('.th');
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), th = el.querySelector('.th'), dot = el.querySelector('.end-dot');
   let data = [], hover = null;
 
   svg.addEventListener('pointermove', e => {
@@ -50,11 +50,15 @@ export function createSparkline(o) {
         <stop offset="0" stop-color="var(--accent)" stop-opacity=".16"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/>
       </linearGradient></defs>
       ${line(0, H - BOT, W, H - BOT, 'stroke="var(--line)"')}
-      ${o.threshold != null ? line(0, y(o.threshold), W, y(o.threshold), 'stroke="var(--warn)" stroke-dasharray="3 3"') : ''}
+      ${o.threshold != null ? line(0, y(o.threshold), W, y(o.threshold), 'class="th-line" stroke="var(--warn)" stroke-dasharray="3 3"') : ''}
       <polygon points="0,${H - BOT} ${pts} ${W},${H - BOT}" fill="url(#${gid})"/>
       <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
       ${hover != null ? line(x(hover), TOP, x(hover), H - BOT, 'stroke="var(--muted)"') : ''}`;
 
+    const last = data[data.length - 1];
+    dot.style.left = '100%';
+    dot.style.top = `${y(last.v) / H * ph}px`;
+    dot.classList.toggle('over', o.threshold != null && last.v >= o.threshold);
     if (th) th.style.top = `${y(o.threshold) / H * ph - 17}px`;
     if (hover != null) {
       const d = data[hover], r = svg.getBoundingClientRect();

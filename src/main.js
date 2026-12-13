@@ -3,6 +3,9 @@ import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/500.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/600.css';
+import '@fontsource/space-grotesk/700.css';
 import '@phosphor-icons/web/regular';
 import '@phosphor-icons/web/bold';
 import '@phosphor-icons/web/fill';
@@ -27,6 +30,15 @@ else startSimulator();
 
 createApp(document.getElementById('app'));
 startAlerts();
+
+// Viền thẻ sáng theo vị trí con trỏ
+addEventListener('pointermove', e => {
+  const p = e.target.closest?.('.panel');
+  if (!p) return;
+  const r = p.getBoundingClientRect();
+  p.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  p.style.setProperty('--my', `${e.clientY - r.top}px`);
+}, { passive: true });
 addLog('sys', 'good', 'plugs-connected', LIVE
   ? `Hệ thống khởi động, đang kết nối backend ${BACKEND_URL}`
   : 'Hệ thống khởi động, đang chạy dữ liệu mô phỏng');

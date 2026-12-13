@@ -1,0 +1,104 @@
+/* Khung mô hình 3D: nền xanh than, nhãn hologram gắn trên mô hình */
+.g3d{position:relative;height:100%;min-height:280px;border-radius:20px;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#0b1d33 0%,#050c18 100%)}
+.g3d::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgb(148 163 184 / .14), inset 0 1px 0 rgb(255 255 255 / .06)}
+.g3d-stage{position:absolute;inset:0;z-index:0}
+.g3d-stage canvas{display:block;width:100%!important;height:100%!important;cursor:grab;touch-action:none}
+.g3d-stage canvas:active{cursor:grabbing}
+.g3d-labels{position:absolute;inset:0;pointer-events:none}
+
+/* Nhãn: chấm neo trên vật thể -> đường dẫn -> thẻ kính */
+.g3d-pin{width:0;height:0;pointer-events:none;transition:opacity .4s}
+.g3d-pin .pin-dot{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:999px;background:#5eead4;box-shadow:0 0 0 3px rgb(45 212 191 / .22),0 0 12px #2dd4bf}
+.g3d-pin .pin-stem{position:absolute;left:-.5px;bottom:0;width:1px;height:var(--h,36px);background:linear-gradient(to top,rgb(94 234 212 / .95),rgb(94 234 212 / .15))}
+.g3d-pin.dim{opacity:.28}
+.g3d-pin.occ .pin-dot{background:#fca5a5;box-shadow:0 0 0 3px rgb(248 113 113 / .22),0 0 12px #f87171}
+.g3d-pin.occ .pin-stem{background:linear-gradient(to top,rgb(252 165 165 / .9),rgb(252 165 165 / .12))}
+.g3d-pin.on .pin-dot{background:#fde68a;box-shadow:0 0 0 3px rgb(251 191 36 / .25),0 0 14px #fbbf24}
+.g3d-pin.on .pin-stem{background:linear-gradient(to top,rgb(253 230 138 / .95),rgb(253 230 138 / .15))}
+.g3d-pin.fan.on .pin-dot{background:#5eead4;box-shadow:0 0 0 3px rgb(45 212 191 / .3),0 0 14px #2dd4bf}
+.g3d-pin.bad .pin-dot{background:#f87171;box-shadow:0 0 0 3px rgb(248 113 113 / .3),0 0 14px #ef4444}
+.g3d-pin.stale{opacity:.55}
+@media (prefers-reduced-motion: no-preference){
+  .g3d-pin .pin-dot::after{content:"";position:absolute;inset:-6px;border-radius:inherit;border:1px solid currentColor;color:rgb(94 234 212 / .7);animation:pinping 2.4s ease-out infinite}
+}
+@keyframes pinping{from{transform:scale(.4);opacity:1}to{transform:scale(1.6);opacity:0}}
+
+.g3d-label{position:absolute;left:0;bottom:var(--h,36px);transform:translate(-50%,-2px);pointer-events:auto;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:10px;
+  font:500 12px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:#e2f3f8;white-space:nowrap;overflow:hidden;cursor:pointer;
+  background:linear-gradient(180deg,rgb(14 42 62 / .9),rgb(6 18 32 / .88));border:1px solid rgb(94 234 212 / .32);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 22px -10px rgb(0 0 0 / .7),0 0 18px -6px rgb(45 212 191 / .35);
+  transition:background .3s,border-color .3s,color .3s,transform .25s}
+.g3d-label::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgb(255 255 255 / .12) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+.g3d-label:hover{border-color:rgb(94 234 212 / .8);transform:translate(-50%,-4px)}
+.g3d-label:hover::before{transition:transform .8s;transform:translateX(120%)}
+.g3d-label b{font-weight:700;color:#fff}
+.g3d-label i{font-size:14px;color:#5eead4}
+.g3d-label .dot{width:8px;height:8px;border-radius:999px;background:#34d399;box-shadow:0 0 8px #34d399}
+.g3d-label .dot.occ{background:#f87171;box-shadow:0 0 8px #f87171}
+.g3d-label b.warn{color:#fbbf24}
+.g3d-label b.crit{color:#f87171}
+.g3d-pin.on .g3d-label{background:linear-gradient(180deg,rgb(80 56 8 / .92),rgb(46 32 4 / .9));border-color:rgb(251 191 36 / .6)}
+.g3d-pin.on .g3d-label i{color:#fbbf24}
+.g3d-pin.fan.on .g3d-label{background:linear-gradient(180deg,rgb(8 64 62 / .92),rgb(4 38 38 / .9));border-color:rgb(45 212 191 / .7)}
+.g3d-pin.fan.on .g3d-label i{color:#5eead4}
+.g3d-pin.bad .g3d-label{background:linear-gradient(180deg,rgb(86 18 18 / .92),rgb(52 10 10 / .9));border-color:rgb(248 113 113 / .7)}
+.g3d-label .spin{animation:g3dspin 1s linear infinite}
+@keyframes g3dspin{to{transform:rotate(360deg)}}
+
+.g3d-hint{position:absolute;right:14px;bottom:12px;display:flex;align-items:center;gap:6px;font-size:11.5px;color:rgb(203 213 225 / .7);pointer-events:none;transition:opacity .6s}
+.g3d.touched .g3d-hint{opacity:0}
+
+/* Nút góc trên phải */
+.g3d-tools{position:absolute;right:14px;top:14px;display:flex;gap:8px;z-index:2}
+.g3d-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;font-size:12.5px;font-weight:500;color:#e2f3f8;
+  background:rgb(8 20 36 / .62);border:1px solid rgb(148 197 220 / .25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .2s,border-color .2s}
+.g3d-btn:hover{background:rgb(15 35 60 / .85);border-color:rgb(94 234 212 / .5)}
+.g3d-btn i{font-size:15px}
+.g3d-q.on i{color:#5eead4}
+
+/* Thẻ thông tin khi bấm vào vật thể */
+.g3d-card{position:absolute;right:14px;top:58px;width:272px;z-index:3;padding:14px;border-radius:16px;color:#e6f6fb;
+  background:linear-gradient(180deg,rgb(14 36 58 / .92),rgb(6 16 30 / .92));border:1px solid rgb(94 234 212 / .3);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 24px 48px -20px rgb(0 0 0 / .8),0 0 32px -12px rgb(45 212 191 / .45)}
+.g3d-card:not([hidden]){animation:cardin .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes cardin{from{opacity:0;transform:translateY(-8px) scale(.97)}}
+.gc-head{display:flex;align-items:center;gap:10px}
+.gc-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;color:#06101d;background:linear-gradient(135deg,#2dd4bf,#38bdf8);flex:none}
+.gc-name{flex:1;min-width:0}
+.gc-eyebrow{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#7dd3c8}
+.gc-title{font-size:16px;font-weight:700;letter-spacing:-.01em;color:#fff}
+.gc-close{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:rgb(203 225 236 / .8);font-size:15px}
+.gc-close:hover{background:rgb(255 255 255 / .08);color:#fff}
+.gc-rows{margin:12px 0;display:grid;gap:1px;border-radius:12px;overflow:hidden;background:rgb(148 197 220 / .12)}
+.gc-rows>div{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;background:rgb(6 18 32 / .75);font-size:12.5px}
+.gc-rows dt{color:rgb(186 210 224 / .75)}
+.gc-rows dd{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.gc-rows dd.good{color:#6ee7b7}
+.gc-rows dd.warn{color:#fcd34d}
+.gc-rows dd.crit{color:#fca5a5}
+.gc-go{width:100%;justify-content:center}
+
+/* Báo cháy: viền đỏ nhịp đập quanh khung */
+.g3d-fire{position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity .4s;
+  box-shadow:inset 0 0 0 2px #ef4444, inset 0 0 90px rgb(239 68 68 / .45)}
+.g3d.alarm .g3d-fire{opacity:1}
+@media (prefers-reduced-motion: no-preference){
+  .g3d.alarm .g3d-fire{animation:g3dpulse 1.1s ease-in-out infinite}
+}
+@keyframes g3dpulse{50%{opacity:.35}}
+.g3d.offline .g3d-stage canvas{filter:saturate(.35) brightness(.8)}
+
+@media (max-width:767px){
+  .g3d{min-height:280px}
+  .g3d-label{font-size:11px;padding:4px 8px}
+  .g3d-pin.sens,.g3d-pin.esp,.g3d-pin.fan,.g3d-pin.lamp{display:none}
+  .g3d-hint{display:none}
+  .g3d-tools{top:auto;bottom:10px;right:10px}
+  .g3d-btn span{display:none}
+  .g3d-btn{padding:0 9px}
+  .g3d-card{left:10px;right:10px;top:auto;bottom:52px;width:auto;padding:12px}
+  .gc-rows{margin:8px 0}
+  .gc-rows>div{padding:6px 10px}
+  .gc-rows>div:nth-child(n+3){display:none}
+  .gc-ico{width:30px;height:30px;font-size:15px}
+}

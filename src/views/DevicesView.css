@@ -5,3 +5,47 @@
 .dev-tag{margin-bottom:14px}
 .dev-card.off{border-color:color-mix(in srgb,var(--crit) 40%,var(--line))}
 .dev-act{padding-top:16px}
+
+/* Hình chip ESP32, đèn chớp khi nhận dữ liệu, cột sóng WiFi */
+.dev-viz{display:flex;align-items:center;gap:16px;margin-bottom:14px;padding:12px 14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.dev-viz .dev-tag{margin:0 0 10px}
+.esp-chip{width:120px;flex:none;display:block}
+.esp-chip line,.esp-chip .ant{stroke:color-mix(in srgb,var(--text-2) 70%,transparent);stroke-width:2;fill:none}
+.esp-chip .ant{stroke:var(--accent);stroke-width:1.8}
+.esp-chip .body{fill:#0b1220;stroke:var(--line-2)}
+.esp-chip .shield{fill:color-mix(in srgb,var(--text-2) 30%,#94a3b8);opacity:.9}
+.esp-chip text{font:700 12px var(--font-num);fill:#0b1220;text-anchor:middle;dominant-baseline:middle}
+.esp-chip .led{fill:#334155;transition:fill .2s}
+.dev-card:not(.off) .esp-chip .led{fill:var(--good)}
+.dev-card.off .esp-chip .led{fill:var(--crit)}
+.dev-card.off .esp-chip{opacity:.6}
+.dev-card.rx .esp-chip .led{animation:rx .5s ease-out}
+@keyframes rx{0%{fill:#fff;filter:drop-shadow(0 0 6px var(--good))}100%{filter:none}}
+.wifi{display:flex;align-items:flex-end;gap:3px;height:22px}
+.wifi i{width:6px;border-radius:2px;background:var(--surface-3)}
+.wifi i:nth-child(1){height:30%}.wifi i:nth-child(2){height:55%}.wifi i:nth-child(3){height:78%}.wifi i:nth-child(4){height:100%}
+.wifi[data-n="1"] i:nth-child(-n+1),.wifi[data-n="2"] i:nth-child(-n+2),.wifi[data-n="3"] i:nth-child(-n+3),.wifi[data-n="4"] i:nth-child(-n+4){background:linear-gradient(180deg,var(--accent-2),var(--accent))}
+.wifi[data-n="1"] i:nth-child(1){background:var(--warn)}
+.wifi span{margin-left:8px;font-size:12.5px;color:var(--text-2);align-self:center}
+
+/* Sơ đồ đường đi dữ liệu */
+.flow-panel{margin-bottom:16px}
+.flow{display:flex;align-items:center;gap:0;padding:6px 4px 2px;overflow-x:auto}
+.flow .node{flex:none;display:grid;justify-items:center;gap:4px;width:118px;text-align:center}
+.flow .ni{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:24px;color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent);transition:all .4s}
+.flow .node.is-ok .ni{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent),0 0 22px -6px var(--accent)}
+.flow .node.is-down .ni{color:var(--crit);background:var(--crit-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--crit) 50%,transparent)}
+.flow .node b{font-size:13px}
+.flow .node small{font-size:11.5px;color:var(--muted)}
+.flow .flink{flex:1;min-width:40px;height:2px;margin-bottom:38px;position:relative;background:color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:2px}
+.flow .flink.is-sim{background:repeating-linear-gradient(90deg,var(--line-2) 0 6px,transparent 6px 11px)}
+.flow .flink.is-down{background:repeating-linear-gradient(90deg,var(--crit) 0 6px,transparent 6px 11px)}
+.flow .flink i{position:absolute;top:-3px;left:0;width:8px;height:8px;border-radius:999px;background:var(--accent);box-shadow:0 0 10px var(--accent);opacity:0}
+.flow .flink.is-down i{display:none}
+@media (prefers-reduced-motion: no-preference){
+  .flow .flink:not(.is-down) i{animation:packet 2.2s linear infinite}
+  .flow .flink i:nth-child(2){animation-delay:-.73s!important}
+  .flow .flink i:nth-child(3){animation-delay:-1.46s!important}
+}
+@keyframes packet{0%{left:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
+@media (max-width:640px){.flow .node{width:84px}.flow .ni{width:44px;height:44px;font-size:20px}.flow .node small{display:none}.flow .flink{margin-bottom:22px;min-width:16px}}

@@ -11,3 +11,17 @@
 .log .msg{padding-top:3px;font-size:13px}
 .log li.empty-log{display:block;color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
 .log li.empty-log:hover{background:none}
+
+/* Dạng dòng thời gian: đường dọc nối các chấm màu theo mức */
+.log.timeline{position:relative;margin:0;padding-left:6px}
+.log.timeline li{position:relative;grid-template-columns:28px 1fr auto;padding:10px 10px 10px 8px}
+.log.timeline li:not(.empty-log)::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:2px;background:linear-gradient(var(--line-2),var(--line-2)) no-repeat center/2px 100%}
+.log.timeline li:first-child::before{top:50%}
+.log.timeline li:last-child::before{bottom:50%}
+.log.timeline .li-ico{position:relative;z-index:1;box-shadow:0 0 0 4px var(--surface)}
+.log.timeline li.crit .li-ico{box-shadow:0 0 0 4px var(--surface),0 0 14px -2px var(--crit)}
+.log.timeline li.crit .msg{color:var(--crit);font-weight:600}
+@media (prefers-reduced-motion: no-preference){
+  .log li.new{animation:login .7s cubic-bezier(.2,.8,.2,1)}
+}
+@keyframes login{from{opacity:0;transform:translateY(-10px);background:var(--accent-soft)}40%{background:var(--accent-soft)}}

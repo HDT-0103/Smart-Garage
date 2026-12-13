@@ -11,7 +11,7 @@ export function createHeader({ navigate }) {
     <header class="top">
       <div class="brand">
         <div class="mark"><i class="ph-bold ph-garage"></i></div>
-        <div><h1>Hầm xe thông minh</h1><p>Tầng hầm B1 · 2 chỗ đỗ</p></div>
+        <div><h1>Hầm xe <em>thông minh</em></h1><p>Tầng hầm B1 · 2 chỗ đỗ</p></div>
       </div>
       <span class="chip source"></span>
       <button class="chip dev" title="Xem trạng thái thiết bị"></button>
@@ -41,10 +41,9 @@ export function createHeader({ navigate }) {
   const sound = $('.sound', el);
   sound.addEventListener('click', () => { saveSettings({ sound: !prefs.sound }); notify(); });
 
-  // Sáng / tối: mặc định theo hệ điều hành, nút bấm ghi đè và được nhớ lại
+  // Sáng / tối: mặc định giao diện tối (xanh than), nút bấm chuyển sang sáng và được nhớ lại
   const root = document.documentElement;
-  const sysDark = matchMedia('(prefers-color-scheme: dark)');
-  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : sysDark.matches);
+  const isDark = () => root.dataset.theme !== 'light';
   const icon = $('.theme i', el);
   const syncIcon = () => { icon.className = isDark() ? 'ph ph-sun' : 'ph ph-moon'; };
   $('.theme', el).addEventListener('click', () => {
@@ -52,7 +51,6 @@ export function createHeader({ navigate }) {
     try { localStorage.setItem(THEME_KEY, root.dataset.theme); } catch {}
     syncIcon();
   });
-  sysDark.addEventListener('change', syncIcon);
   syncIcon();
 
   // active: id tab đang mở, để tô sáng nút tương ứng trên header

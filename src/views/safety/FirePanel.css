@@ -4,7 +4,7 @@
 .fire-state b{display:block;font-size:18px}
 .fire-state span{font-size:13px;color:var(--text-2)}
 .fire-state.alarm{background:var(--crit-soft)}
-.fire-state.alarm .ico{background:var(--crit);color:#fcfcfd}
+.fire-state.alarm .ico{background:linear-gradient(135deg,#ef4444,#f97316);color:#fff;box-shadow:0 0 0 6px rgb(239 68 68 / .18)}
 .fire-state.muted{background:var(--warn-soft)}
 .fire-state.muted .ico{color:var(--warn)}
 .beacon.on{color:var(--crit)}
@@ -15,3 +15,19 @@
 @keyframes pulse{50%{transform:scale(1.08)}}
 @keyframes blink{50%{opacity:.25}}
 
+
+/* Đang báo cháy: cả panel chuyển đỏ, có quầng lửa bập bùng ở đáy */
+.fire-panel{position:relative;overflow:hidden}
+.fire-panel.alarm{border-color:color-mix(in srgb,var(--crit) 60%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--crit) 12%,var(--surface)),var(--surface))}
+.fire-panel::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-60px;height:140px;pointer-events:none;opacity:0;transition:opacity .5s;
+  background:radial-gradient(40% 60% at 20% 100%,rgb(249 115 22 / .45),transparent 70%),radial-gradient(35% 55% at 55% 100%,rgb(239 68 68 / .45),transparent 70%),radial-gradient(40% 60% at 85% 100%,rgb(251 146 60 / .4),transparent 70%)}
+.fire-panel.alarm::after{opacity:1}
+.fire-panel>*{position:relative;z-index:1}
+.fire-state .elapsed{display:block;width:fit-content;margin-top:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;background:var(--crit)}
+.hold-btn{position:relative;overflow:hidden;isolation:isolate}
+.hold-btn .hold-fill{position:absolute;inset:0;z-index:-1;background:rgb(255 255 255 / .28);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.hold-btn.holding .hold-fill{transform:scaleX(1);transition:transform 1s linear}
+@media (prefers-reduced-motion: no-preference){
+  .fire-panel.alarm::after{animation:flicker 1.6s ease-in-out infinite alternate}
+}
+@keyframes flicker{0%{transform:translateY(0) scaleY(1)}35%{transform:translateY(-6px) scaleY(1.08)}70%{transform:translateY(3px) scaleY(.95)}100%{transform:translateY(-3px) scaleY(1.04)}}

@@ -1,4 +1,5 @@
 // Panel quạt hút: chế độ, bật/tắt, thông tin lượt hút
+import './FanPanel.css';
 import { html, $, setText, setHTML } from '../../utils/dom.js';
 import { latest, isEnvOnline } from '../../store.js';
 import { T } from '../../config.js';
@@ -13,6 +14,16 @@ export function createFanPanel() {
         <div class="ph-ico"><i class="ph ph-fan"></i></div>
         <div><h2>Quạt hút khí độc</h2><div class="sub" data-k="sub"></div></div>
         <div class="right" data-k="tag"></div>
+      </div>
+      <div class="fan-viz" data-k="viz">
+        <div class="fan-disc">
+          <svg viewBox="-50 -50 100 100" class="fan-rotor" aria-hidden="true">
+            ${[0, 72, 144, 216, 288].map(a => `<path transform="rotate(${a})" d="M0,-6 C10,-14 14,-34 4,-42 C-4,-46 -10,-40 -9,-30 C-8,-20 -6,-12 0,-6Z"/>`).join('')}
+            <circle r="9" class="hub"/><circle r="3.5" class="cap"/>
+          </svg>
+        </div>
+        <div class="wind" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="fan-read"><span>MQ-2 hiện tại</span><b class="num" data-k="gasNow"></b><em data-k="gasLv"></em></div>
       </div>
       <div class="ctl-row first">
         <div class="lbl">Chế độ</div>
@@ -49,6 +60,11 @@ export function createFanPanel() {
     setText(k('run'), F.on ? fmtDur(run) : 'Không chạy');
     setText(k('today'), fmtDur(F.todayMs + run));
     setText(k('peak'), F.on && F.peakGas ? `${F.peakGas} ADC` : '--');
+    k('viz').classList.toggle('on', F.on && online);
+    setHTML(k('gasNow'), `${gas ?? '--'}<small>ADC</small>`);
+    const lv = gas >= T.gasFire ? ['crit', 'Mức báo cháy'] : gas >= T.gasFanOn ? ['warn', 'Cao, cần hút'] : gas > T.gasFanOff ? ['mid', 'Hơi cao'] : ['good', 'Bình thường'];
+    k('gasLv').className = lv[0];
+    setText(k('gasLv'), lv[1]);
     setText(k('drop'), F.on && F.peakGas ? `${Math.max(0, F.peakGas - gas)} ADC` : '--');
   }
 

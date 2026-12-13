@@ -1,0 +1,18 @@
+.gauge{position:relative;max-width:260px;margin:10px auto 0}
+.gauge svg{display:block;width:100%;overflow:visible}
+.gauge .track{fill:none;stroke:var(--surface-3);stroke-width:14;stroke-linecap:round}
+.gauge .z{fill:none;stroke-width:14}
+.gauge .z.good{stroke:var(--good)}
+.gauge .z.mid{stroke:color-mix(in srgb,var(--good) 45%,var(--warn))}
+.gauge .z.warn{stroke:var(--warn)}
+.gauge .z.crit{stroke:var(--crit)}
+.gauge .tick{stroke:var(--text-2);stroke-width:1.5}
+.gauge .tl{font-size:8.5px;fill:var(--muted);text-anchor:middle;dominant-baseline:middle;font-variant-numeric:tabular-nums}
+.gauge .needle line{stroke:var(--text);stroke-width:3.5;stroke-linecap:round}
+.gauge .needle circle{fill:var(--text);stroke:var(--surface);stroke-width:3}
+.gauge .g-val{text-align:center;margin-top:6px}
+.gauge .g-val b{display:block;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.gauge .g-val span{font-size:12px;color:var(--muted)}
+.gauge[data-kind="warn"] .g-val span{color:var(--warn)}
+.gauge[data-kind="crit"] .g-val span,.gauge[data-kind="crit"] .g-val b{color:var(--crit)}
+.gauge[data-kind="good"] .g-val span{color:var(--good)}

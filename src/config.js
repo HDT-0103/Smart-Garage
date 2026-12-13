@@ -28,7 +28,7 @@ export const T = {
   tempWarn: 40,        // (*) °C, cảnh báo
   humLow: 40,          // (*) %
   humHigh: 75,         // (*) %
-  lightDistCm: 5,    // cảm biến siêu âm thấy vật trong 2..5 cm thì tính là có chuyển động
+  lightDistCm: 20,   // cảm biến siêu âm thấy vật trong 2..20 cm thì tính là có chuyển động
   lightHoldMs: 3000,   // (*) đèn tự động giữ sáng sau lần phát hiện cuối
   staleMs: 6000,       // thiết bị im lặng quá lâu thì coi là mất kết nối
   fieldEmpty: 48,      // µT, cảm biến từ trường khi ô trống
