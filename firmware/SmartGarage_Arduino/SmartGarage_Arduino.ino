@@ -102,6 +102,8 @@ const unsigned long ENV_INTERVAL_MS = 2000;
 const unsigned long MOTION_INTERVAL_MS = 200;
 const unsigned long MOTION_PUBLISH_MS = 1000;
 const unsigned long PARKING_INTERVAL_MS = 300;
+// Chống chập chờn: mức đọc phải giống nhau HALL_STABLE_READS lần liên tiếp (4 x 300ms = 1,2 giây) mới đổi trạng thái ô
+const int HALL_STABLE_READS = 4;
 const unsigned long ALARM_BLINK_MS = 500;
 
 // ============================================================================
@@ -135,6 +137,7 @@ int currentAir = 0;
 bool slotA1Occupied = false;
 bool slotA2Occupied = false;
 bool slotInitialized = false;
+int hallCount1 = 0, hallCount2 = 0; // số lần liên tiếp đọc khác trạng thái hiện tại
 
 // Chiếu sáng khu A1
 bool lightAuto = true;
@@ -387,8 +390,16 @@ void xuLyBaiDo()
   lastParkCheck = now;
 
   // Grove Hall xuất mức LOW khi có nam châm (xe đỗ). Nếu ngược lại thì đổi LOW thành HIGH.
-  bool a1Now = (digitalRead(PIN_HALL_1) == LOW);
-  bool a2Now = (digitalRead(PIN_HALL_2) == LOW);
+  bool a1Raw = (digitalRead(PIN_HALL_1) == LOW);
+  bool a2Raw = (digitalRead(PIN_HALL_2) == LOW);
+
+  // Chỉ nhận trạng thái mới khi đã ổn định đủ số lần đọc liên tiếp, bỏ qua nhiễu thoáng qua
+  hallCount1 = (a1Raw != slotA1Occupied) ? hallCount1 + 1 : 0;
+  hallCount2 = (a2Raw != slotA2Occupied) ? hallCount2 + 1 : 0;
+  bool a1Now = (slotInitialized && hallCount1 < HALL_STABLE_READS) ? slotA1Occupied : a1Raw;
+  bool a2Now = (slotInitialized && hallCount2 < HALL_STABLE_READS) ? slotA2Occupied : a2Raw;
+  if (a1Now != slotA1Occupied) hallCount1 = 0;
+  if (a2Now != slotA2Occupied) hallCount2 = 0;
 
   if (!slotInitialized || a1Now != slotA1Occupied)
   {
@@ -800,8 +811,9 @@ void setup()
   Serial.println("\n=== KHOI DONG SMART GARAGE (NHOM 16) ===");
 
   // Khai báo chân Input / Output
-  pinMode(PIN_HALL_1, INPUT);
-  pinMode(PIN_HALL_2, INPUT);
+  // Kéo lên bên trong: chân không bị "thả nổi" khi cảm biến chưa kéo xuống LOW
+  pinMode(PIN_HALL_1, INPUT_PULLUP);
+  pinMode(PIN_HALL_2, INPUT_PULLUP);
   pinMode(PIN_IR_FLAME, INPUT);
   pinMode(PIN_MQ135, INPUT);
   pinMode(PIN_MQ2, INPUT);
