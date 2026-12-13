@@ -23,7 +23,10 @@ export function createFanPanel() {
           </svg>
         </div>
         <div class="wind" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="fan-read"><span>MQ-2 hiện tại</span><b class="num" data-k="gasNow"></b><em data-k="gasLv"></em></div>
+        <div class="fan-read">
+          <div><span>MQ-2 gas</span><b class="num" data-k="gasNow"></b><em data-k="gasLv"></em></div>
+          <div><span>MQ-135 không khí</span><b class="num" data-k="airNow"></b><em data-k="airLv"></em></div>
+        </div>
       </div>
       <div class="ctl-row first">
         <div class="lbl">Chế độ</div>
@@ -65,6 +68,11 @@ export function createFanPanel() {
     const lv = gas >= T.gasFire ? ['crit', 'Mức báo cháy'] : gas >= T.gasFanOn ? ['warn', 'Cao, cần hút'] : gas > T.gasFanOff ? ['mid', 'Hơi cao'] : ['good', 'Bình thường'];
     k('gasLv').className = lv[0];
     setText(k('gasLv'), lv[1]);
+    const air = latest('air');
+    setHTML(k('airNow'), `${air ?? '--'}<small>ADC</small>`);
+    const la = air >= T.airFanOn ? ['warn', 'Cao, cần hút'] : air > T.airFanOff ? ['mid', 'Hơi cao'] : ['good', 'Bình thường'];
+    k('airLv').className = la[0];
+    setText(k('airLv'), la[1]);
     setText(k('drop'), F.on && F.peakGas ? `${Math.max(0, F.peakGas - gas)} ADC` : '--');
   }
 

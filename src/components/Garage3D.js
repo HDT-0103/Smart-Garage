@@ -888,8 +888,10 @@ function cardRows(key, s) {
   if (key === 'fan') return [
     ['Trạng thái', s.fan.on ? 'Đang hút' : 'Nghỉ', s.fan.on ? 'good' : ''],
     ['Chế độ', s.fan.mode === 'manual' ? 'Chỉnh tay' : 'Tự động'],
-    ['MQ-2 hiện tại', `${fmtInt(gas)} ADC`, lvGas],
-    ['Bật / tắt khi', `≥ ${T.gasFanOn} / ≤ ${T.gasFanOff}`],
+    ['MQ-2 (gas)', `${fmtInt(gas)} ADC`, lvGas],
+    ['MQ-135 (không khí)', `${fmtInt(air)} ADC`, air >= T.airFanOn ? 'warn' : 'good'],
+    ['Bật khi 1 cảm biến ≥', `${T.gasFanOn} / ${T.airFanOn}`],
+    ['Tắt khi cả hai ≤', `${T.gasFanOff} / ${T.airFanOff}`],
     ['Hôm nay đã chạy', fmtDur(s.fan.todayMs || 0)],
   ];
   if (key === 'sensors') return [
