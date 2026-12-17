@@ -8,5 +8,7 @@ firmware/.pio
 firmware/.vscode
 firmware/include/secrets.h
 .env*.local
+firmware/SmartGarage_Cloud/
+.vercel/
 supabase/.temp/
 supabase/.branches/

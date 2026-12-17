@@ -45,6 +45,10 @@ export const T = {
 //   2. biến VITE_BACKEND_URL lúc build (file .env.local hoặc Environment Variables trên Vercel)
 //   3. không có gì: chạy mô phỏng
 function resolveBackendUrl() {
+  // Bản triển khai có backend cố định không nhận URL tùy ý từ liên kết hoặc bộ nhớ cũ.
+  if (import.meta.env.PROD && import.meta.env.VITE_BACKEND_URL) {
+    return import.meta.env.VITE_BACKEND_URL.trim().replace(/\/+$/, '');
+  }
   const KEY = 'garage-backend';
   try {
     const q = new URLSearchParams(location.search).get('backend');

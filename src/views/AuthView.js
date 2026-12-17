@@ -53,6 +53,9 @@ export function createAuthView({ onDone }) {
       </section>
     </main>`);
 
+  if (import.meta.env.PROD && import.meta.env.VITE_BACKEND_URL) {
+    $('.auth-tabs', el).style.display = 'none';
+  }
   const forms = { login: $('.auth-form.login', el), register: $('.auth-form.register', el) };
 
   // Chuyển giữa Đăng nhập / Đăng ký

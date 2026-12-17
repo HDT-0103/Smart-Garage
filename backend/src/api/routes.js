@@ -67,6 +67,8 @@ const commands = {
   config: (body, uid) => sendConfig(body, uid),
 };
 
+import { randomUUID } from 'node:crypto';
+const streamTickets = new Set();
 const needLogin = { status: 401, data: { error: 'Cần đăng nhập để thực hiện thao tác này' } };
 
 // Đọc số nguyên từ query string, giới hạn trong [min, max]
@@ -80,6 +82,18 @@ const intParam = (params, key, def, min, max) => {
  * @returns {Promise<{ status: number, data?: object, stream?: true }>}
  */
 export async function handleRoute({ method, path, params, body, auth }) {
+  const privateMode = process.env.GARAGE_PRIVATE === 'true';
+  if (privateMode && path === '/api/auth/register') {
+    return { status: 403, data: { error: 'Máy chủ chỉ cho phép tài khoản đã được cấp.' } };
+  }
+  // EventSource không gửi được Bearer header. Cấp vé dùng một lần, hết hạn sau 30 giây.
+  if (method === 'POST' && path === '/api/stream-ticket') {
+    if (!auth) return needLogin;
+    const ticket = randomUUID();
+    streamTickets.add(ticket);
+    setTimeout(() => streamTickets.delete(ticket), 30000).unref();
+    return { status: 200, data: { ticket } };
+  }
   if (path.startsWith('/api/auth/')) {
     return (await handleAuthRoute({ method, path, body, auth })) ?? { status: 404, data: { error: 'Not found' } };
   }
@@ -95,6 +109,12 @@ export async function handleRoute({ method, path, params, body, auth }) {
 
   if (method === 'GET' && path === '/api/health') {
     return { status: 200, data: { ok: true, broker: getBrokerStatus().connected, db: isDbEnabled() } };
+  }
+  if (privateMode && !auth) {
+    if (method === 'GET' && path === '/api/events' && streamTickets.delete(params.get('ticket'))) {
+      return { stream: true };
+    }
+    return needLogin;
   }
   if (method === 'GET' && path === '/api/status') return { status: 200, data: getSnapshot() };
   if (method === 'GET' && path === '/api/events') return { stream: true };

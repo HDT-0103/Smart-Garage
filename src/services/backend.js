@@ -57,14 +57,33 @@ function setLink(connected) {
     connected ? `Đã kết nối backend ${BACKEND_URL}` : `Mất kết nối backend ${BACKEND_URL}, đang thử lại...`);
 }
 
-export function connectBackend() {
-  const es = new EventSource(`${BACKEND_URL}/api/events`); // tự kết nối lại khi mất
+async function openStream() {
+  const cloud = import.meta.env.PROD && import.meta.env.VITE_BACKEND_URL;
+  let suffix = '';
+  if (cloud) {
+    const res = await api('/api/stream-ticket', { method: 'POST' });
+    if (!res.ok || !res.data?.ticket) {
+      setLink(false);
+      if (res.status !== 401) setTimeout(openStream, 3000);
+      return;
+    }
+    suffix = '?ticket=' + encodeURIComponent(res.data.ticket);
+  }
+  const es = new EventSource(`${BACKEND_URL}/api/events${suffix}`);
   es.addEventListener('open', () => setLink(true));
-  es.addEventListener('error', () => setLink(false));
+  es.addEventListener('error', () => {
+    setLink(false);
+    es.close();
+    setTimeout(openStream, 3000);
+  }, { once: true });
   Object.entries(HANDLERS).forEach(([event, fn]) => {
     es.addEventListener(event, e => fn(JSON.parse(e.data)));
   });
 
+}
+
+export function connectBackend() {
+  openStream();
   // Đồng hồ, thời gian chạy quạt, "x giây trước"... cần vẽ lại mỗi giây
   setInterval(notify, 1000);
 }
